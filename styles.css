@@ -65,7 +65,7 @@ button:hover,button:focus-visible{border-color:#a4efdc}
 .overlay{background:linear-gradient(90deg,#0b1921df,#0b192130)}
 #loadout{background:repeating-linear-gradient(0deg,#c0fff009 0 1px,transparent 1px 5px),#1b333e}
 #wallet,.frame-option span,.upgrade-option span{font:12px ui-monospace,monospace}
-#wallet{color:#ffc395;white-space:nowrap}
+#wallet{white-space:nowrap}
 .loadout-summary,.upgrade-tools{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap}
 .loadout-summary span{font-size:12px;color:var(--muted)}
 .frame-option{display:grid;gap:4px;min-width:0;align-content:start}
@@ -481,7 +481,7 @@ body::before{
   inset:0;
   z-index:-1;
   background:linear-gradient(90deg,#100d2040,#13112722 55%,#120f2417),
-    url(assets/night-watch-crew-cipher-gray.webp) center top / cover no-repeat;
+    url(assets/night-watch-crew-rafael.webp) center top / cover no-repeat;
 }
 .launch-screen{
   min-height:100dvh;
@@ -1419,7 +1419,7 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) .layout{flex:1;m
 .race-rival-controls{display:flex;flex-wrap:wrap;gap:6px}
 .race-rival-controls button{width:auto;flex:1}
 .race-rival-controls #randomRaceRival::after{display:none}
-.free-flight-cover{width:100%;max-height:clamp(110px,24dvh,225px);object-fit:cover;border:1px solid #4a697a;border-radius:8px}
+.mode-cover{width:100%;max-height:clamp(110px,24dvh,225px);object-fit:cover;border:1px solid #4a697a;border-radius:8px}
 .pages [data-page=full]{--tab-accent:#afeab9}
 #fullTimes{padding-inline-start:2em;margin-block:8px}
 #fullTimes li{padding:7px 3px;border-bottom:1px solid #50617a;font-variant-numeric:tabular-nums}
@@ -1437,7 +1437,7 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) .layout{flex:1;m
 @media(max-width:650px),(pointer:coarse){
   .game-picker .pilot-faces{grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr))}
   .game-picker .pilot-faces img{width:min(100%,78px)}
-  .free-flight-cover{max-height:140px}
+  .mode-cover{max-height:140px}
   #page-flight .brief-actions:has(#flightHangar:not([hidden])){
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;
   }
@@ -1445,7 +1445,7 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) .layout{flex:1;m
 }
 @media(orientation:landscape) and (max-height:500px){
   .game-picker .pilot-faces img{width:min(100%,64px)}
-  .free-flight-cover{max-height:88px}
+  .mode-cover{max-height:88px}
 }
 
 .flight-launch-options{display:flex;justify-content:flex-end;gap:6px;grid-column:2}
@@ -1583,7 +1583,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{
   min-height:0;
 }
 #page-story.story-board-open .story-slide-panel > button{width:44px;height:44px}
-#freeWallet{color:#a8f5ab;font-size:.85rem;font-variant-numeric:tabular-nums}
+#freeWallet{font-size:.85rem;font-variant-numeric:tabular-nums}
 
 .drone-gallery{
   display:grid;grid-template-columns:44px minmax(0,440px) 44px;
@@ -1600,16 +1600,16 @@ button:focus-visible,select:focus-visible,summary:focus-visible{
 #raceRivalDialog .race-rival-option small,#racePilotFaces .race-rival-option small{
   display:block;margin-top:4px;color:#a7eadc;
 }
-#raceRivalDialog{width:min(920px,calc(100% - 16px))}
+:is(#raceRivalDialog,.wide-roster-picker){width:min(920px,calc(100% - 16px))}
 .rival-roster-controls{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:6px}
 .rival-roster-controls label{display:flex;align-items:center;gap:5px}
 .rival-roster-controls .round-control{width:44px}
 .rival-roster-controls [hidden],#raceRivalFaces [hidden]{display:none}
-#raceRivalFaces{grid-template-columns:repeat(6,minmax(0,1fr));margin:0}
+.game-picker .portrait-roster{grid-template-columns:repeat(6,minmax(0,1fr));margin:0}
 #raceRivalFaces .race-rival-option > button:first-child:not(:disabled):hover{border-color:#f5db94}
 #raceRivalFaces .race-rival-option > button:first-child:disabled{opacity:.55}
-#raceRivalFaces .race-rival-option img{width:min(100%,88px)}
-#raceRivalFaces .race-rival-option span{font-size:clamp(.68rem,2.65vw,.84rem)}
+.game-picker .portrait-roster img{width:min(100%,88px)}
+.portrait-roster span{font-size:clamp(.68rem,2.65vw,.84rem)}
 .hangar-frame-card{display:grid;min-width:0}
 .hangar-frame-card .frame-option:disabled{pointer-events:none}
 .hangar-frame-card:focus-visible{outline:2px solid #9becf5;outline-offset:2px}
@@ -1621,8 +1621,8 @@ button:focus-visible,select:focus-visible,summary:focus-visible{
 .battle-pick-card input{flex:0 0 18px;height:18px;accent-color:#94f3d9}
 .battle-pick-card .show-drone-stats{min-height:44px;padding-inline:4px}
 @media(max-width:650px){
-  #raceRivalFaces{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #raceRivalFaces .race-rival-option img{width:min(100%,52px)}
+  .game-picker .portrait-roster{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .game-picker .portrait-roster img{width:min(100%,52px)}
 }
 #fleet .frame-option .drone-price{min-height:0;font-size:.77rem;font-variant-numeric:tabular-nums}
 #fleet .frame-option .drone-price.purchased{color:#b1b9c5}
@@ -1651,4 +1651,45 @@ button:focus-visible,select:focus-visible,summary:focus-visible{
 @media(max-width:650px),(pointer:coarse){
   .drone-gallery{gap:4px}
   .drone-stat-card.pinned{width:min(320px,calc(100vw - 16px))}
+}
+
+#battleStart{background:#9dfb9c;color:#102518;border-color:#d0ffbe;font-weight:800}
+#battleStart:is(:hover,:focus-visible){background:#c5ffc3;border-color:#fff}
+#wallet,#freeWallet,#funds{color:#9dff85;font-weight:800;text-shadow:0 1px 3px #080e09}
+#page-battle:has(#battleArena:not([hidden]))>.mode-cover{display:none}
+.battle-selection{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center;margin-bottom:8px}
+.battle-selection-preview{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+.battle-selection-preview label{display:grid;gap:2px;font-size:.77rem}
+.battle-selection-preview canvas{width:100px;height:50px;object-fit:contain}
+.battle-selection-preview img{width:44px;height:44px;object-fit:cover;border-radius:5px}
+.portrait-roster .battle-pick-card label{
+  display:grid;position:relative;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;
+  padding:6px;gap:5px;text-align:center;border:1px solid #55758c;border-radius:6px;
+  background:linear-gradient(155deg,#293855,#101827);
+}
+.portrait-roster .battle-pick-card label:has(:checked){border-color:#a1ffcc;background:#234343}
+.portrait-roster .battle-pick-card label:has(:disabled){opacity:.55}
+.portrait-roster .battle-pick-card label input{position:absolute;top:5px;left:5px;margin:0;z-index:1}
+.portrait-roster .battle-pick-card label img{height:auto;aspect-ratio:1}
+.portrait-roster .battle-pick-card small{font-size:.7rem}
+
+@media(max-width:650px),(pointer:coarse) and (max-height:560px){
+  .game-picker:is(#raceRivalDialog,.wide-roster-picker){
+    padding-inline:8px;
+    max-height:calc(100dvh - max(16px,env(safe-area-inset-top) + env(safe-area-inset-bottom) + 8px));
+  }
+  .game-picker .portrait-roster{gap:4px}
+  .game-picker .portrait-roster :is(.race-rival-option,.battle-pick-card){gap:2px}
+  .game-picker .portrait-roster :is(button,label){padding:4px 3px;gap:3px}
+  .game-picker .portrait-roster button{min-height:44px}
+  .battle-selection-preview label{flex:1 1 100%;min-width:0;text-align:center}
+  .battle-selection-preview select{width:100%}
+  .battle-selection-preview canvas{width:78px;height:42px}
+  .battle-selection-preview img{width:38px;height:38px}
+  #battleStart{grid-column:1/-1;justify-self:stretch}
+}
+@media(orientation:landscape) and (pointer:coarse) and (max-height:560px){
+  .game-picker .portrait-roster{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .game-picker .portrait-roster img{width:min(100%,44px)}
+  .battle-selection-preview label{flex:0 1 auto}
 }

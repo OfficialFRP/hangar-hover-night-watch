@@ -53,16 +53,14 @@ function renderBattleSetup() {
   }
   pilot.value = [...pilot.options].some(option => option.value === previousPilot) ? previousPilot : 'equipped';
   updatePilotPicker('battle',pilot);
-  const omegaChoice = [...pilot.options].some(option => option.value === 'owned-'+omegaFrameIndex) ? ['owned-'+omegaFrameIndex] : [];
-  renderPilotFaces(get('#battlePilotFaces'),pilot,['equipped',...omegaChoice,...unlockedPilots()],renderBattleSetup,
+  renderBattleSelectedDrone();
+  closeDroneStats(get('#battlePilotStats'));
+  renderPilotFaces(get('#battlePilotFaces'),pilot,unlockedPilots(),renderBattleSetup,
     (button,name,key) => {
-      const index = key === 'equipped' ? progress.selected : key === 'owned-'+omegaFrameIndex ?
-        omegaFrameIndex : progress.pilotFrames[key];
-      if (crew[key]) {
-        const frameName = document.createElement('small');
-        frameName.textContent = fleet[index].name;
-        name.append(frameName);
-      }
+      const index = progress.pilotFrames[key];
+      const frameName = document.createElement('small');
+      frameName.textContent = fleet[index].name;
+      name.append(frameName);
       return battleStatsOption(button,get('#battlePilotStats'),index,true);
     });
   const roster = unlockedPilots().length;
@@ -85,6 +83,28 @@ function renderBattleSetup() {
   renderBattleTeamPicker('#battleOpponentList','#chooseBattleOpponents','#battleOpponentStats',
     'Choose opponents',opponentChoices,allyChoices,Number(get('#battleEnemies').value),pilot);
 }
+function battleFrameIndex(pilot) {
+  return pilot === 'equipped' ? progress.selected : pilot === 'owned-'+omegaFrameIndex ?
+    omegaFrameIndex : progress.pilotFrames[pilot];
+}
+function renderBattleSelectedDrone() {
+  const key = get('#battlePilot').value;
+  const frame = fleet[battleFrameIndex(key)];
+  if (!frame) return;
+  const portrait = get('#battleSelectedPortrait');
+  portrait.hidden = !crew[key];
+  if (crew[key]) racePortrait(portrait,key);
+  const canvas = get('#battleSelectedDrone');
+  canvas.setAttribute('aria-label',frame.name+' illustration');
+  drawDronePreview(canvas,frame,2);
+}
+function cycleBattlePilot(direction) {
+  const select = get('#battlePilot');
+  const count = select.options.length;
+  if (!count) return;
+  select.selectedIndex = (select.selectedIndex+direction+count)%count;
+  renderBattleSetup();
+}
 function battleStatsOption(control,card,index,player = false) {
   const row = document.createElement('div');
   row.className = 'battle-pick-card';
@@ -98,7 +118,7 @@ function renderBattleTeamPicker(list,trigger,statsCard,title,choices,otherChoice
   const panel = get(list);
   const card = get(statsCard);
   closeDroneStats(card);
-  const candidates = unlockedPilots().filter(key => key !== pilot && !otherChoices.has(key));
+  const candidates = unlockedPilots();
   const rows = candidates.map(key => {
     const index = progress.pilotFrames[key];
     const label = document.createElement('label');
@@ -125,7 +145,7 @@ function renderBattleTeamPicker(list,trigger,statsCard,title,choices,otherChoice
     updateHudText(trigger,title+' · '+choices.size+'/'+max);
     for (const {key,box} of rows) {
       box.checked = choices.has(key);
-      box.disabled = !box.checked && choices.size >= max;
+      box.disabled = key === pilot || otherChoices.has(key) || (!box.checked && choices.size >= max);
     }
   }
   panel.replaceChildren(...rows.map(({row}) => row));
@@ -142,8 +162,7 @@ function startBattle() {
   const allyCount = Number(get('#battleAllies').value);
   const enemyCount = Number(get('#battleEnemies').value);
   const customOmega = pilot === 'owned-'+omegaFrameIndex;
-  const playerFrame = customOmega ? omegaFrameIndex :
-    pilot === 'equipped' ? progress.selected : progress.pilotFrames[pilot];
+  const playerFrame = battleFrameIndex(pilot);
   const spawn = (team,key,frameIndex,index,total) => ({
     omega:fleet[frameIndex].omega ? {...progress.omega} : null,
     team,key,frame:fleet[frameIndex],modules:index === 0 && team === 0 ? progress.battleLevels[frameIndex] : [0,0,0],
@@ -1129,6 +1148,16 @@ function initBattleControls() {
     art.addEventListener('load',() => battleOutlines.clear());
   }
   get('#battlePilot').addEventListener('change',renderBattleSetup);
+  get('#battlePilotPrevious').addEventListener('click',() => cycleBattlePilot(-1));
+  get('#battlePilotNext').addEventListener('click',() => cycleBattlePilot(1));
+  get('#battlePilotDialog').addEventListener('keydown',event => {
+    if (event.target.closest('select, .drone-stat-card') || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    cycleBattlePilot(event.key === 'ArrowLeft' ? -1 : 1);
+  });
+  for (const art of [...customDroneArt.values(),omegaArt,onyxArt,clubAtlas,quayAtlas,storyAtlas,fleetArt]) {
+    art.addEventListener('load',() => {if (get('#battlePilotDialog').open) renderBattleSelectedDrone();});
+  }
   get('#battleAllies').addEventListener('change',renderBattleSetup);
   get('#battleEnemies').addEventListener('change',renderBattleSetup);
   for (const selector of ['#chooseBattleAllies','#chooseBattleOpponents']) {

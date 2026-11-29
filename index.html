@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=53">
+<link rel="stylesheet" href="styles.css?v=55">
 
 <section id="startScreen" class="launch-screen" aria-labelledby="startTitle">
   <div class="start-panel">
@@ -166,12 +166,13 @@
 <section id="page-free" class="panel game-menu" hidden>
 <div class="arcade-heading"><h2>Free Flight</h2><div class="flight-launch-options"><button id="freeFlyNow" type="button">Fly Now</button><button id="freeFly" type="button">Open flight deck</button></div></div>
 <p>Fly through endless randomized sectors with unlimited crash respawns and Jams. Clear a sector without crashing to earn credits. Battery carries over. Each yellow recording box adds 2 seconds of battery.</p>
-<img class="free-flight-cover" src="assets/free-flight.webp" loading="lazy" decoding="async" width="960" height="540" alt="Drone over a harbor at blue hour"><p id="freeRecord"></p>
+<img class="mode-cover" src="assets/free-flight.webp" loading="lazy" decoding="async" width="960" height="540" alt="Drone over a harbor at blue hour"><p id="freeRecord"></p>
 <div class="pilot-picker-control"><button id="freePilotPicker" type="button" data-game-dialog="freePilotDialog" aria-haspopup="dialog">Choose pilot</button></div>
 
 </section>
 <section id="page-full" class="panel game-menu" hidden>
   <div class="arcade-heading"><h2>Full Flight</h2><div class="flight-launch-options"><button id="fullFlyNow" type="button">Fly Now</button><button id="fullFly" type="button">Start Full Flight</button></div></div>
+  <img class="mode-cover" src="assets/full-flight-cover.webp" loading="lazy" decoding="async" width="960" height="540" alt="A drone flying a route through an illuminated freight terminal">
   <p id="fullAccess"></p>
   <p>Fly Now runs every fully unlocked case in order. Start Full Flight opens the workshop to choose your route.</p>
   <button type="button" id="fullTimesButton" data-game-dialog="fullTimesDialog" aria-haspopup="dialog">Personal leaderboard</button>
@@ -179,12 +180,13 @@
 </section>
 <section id="page-battle" class="panel game-menu" hidden>
   <h2>Drone Battle</h2>
+  <img class="mode-cover" src="assets/drone-battle-cover.webp" loading="lazy" decoding="async" width="960" height="540" alt="Two drones facing off in a neon warehouse arena">
   <p id="battleLocked">Locked · Complete all three Story cases to unlock Drone Battle.</p>
   <div id="battleSetup" hidden>
     <div class="battle-settings">
-      <button id="battleStart" class="battle-setup-start">Start battle</button>
+      <button id="battleStart" class="battle-setup-start">Battle Now</button>
       <label>Game mode <select id="battleMode"><option value="elimination">Battle Royal</option><option value="capture">Capture the Flag</option></select></label>
-      <div class="pilot-picker-control"><button id="battlePilotPicker" type="button" data-game-dialog="battlePilotDialog" aria-haspopup="dialog">Choose pilot</button></div>
+      <div class="pilot-picker-control"><button id="battlePilotPicker" type="button" data-game-dialog="battlePilotDialog" aria-haspopup="dialog">Choose pilot or drone</button></div>
       <label>Your team size <input id="battleAllies" type="number" min="1" max="11" value="1"></label>
       <label>Opposing team size <input id="battleEnemies" type="number" min="1" max="11" value="1"></label>
     </div>
@@ -268,7 +270,7 @@
     <output id="rivalRosterPage" aria-live="polite"></output>
     <button type="button" class="round-control next-control" id="rivalNext" aria-label="Next roster page"></button>
   </div>
-  <div id="raceRivalFaces" class="pilot-faces" aria-label="Race roster"></div>
+  <div id="raceRivalFaces" class="pilot-faces portrait-roster" aria-label="Race roster"></div>
   <div id="rivalDroneCard" class="drone-stat-card" popover="manual">
     <canvas width="192" height="96" aria-label="Opponent drone illustration"></canvas>
     <strong id="rivalDroneName"></strong>
@@ -307,25 +309,34 @@
   <div class="game-picker-header"><h2 id="freePickerTitle">Choose a pilot or drone</h2><form method="dialog"><button>Done</button></form></div>
   <label class="arcade-pilot">Pilot or drone <select id="freePilot"></select></label>
 </dialog>
-<dialog id="battlePilotDialog" class="game-picker" aria-labelledby="battlePickerTitle">
+<dialog id="battlePilotDialog" class="game-picker wide-roster-picker" aria-labelledby="battlePickerTitle">
   <div class="game-picker-header"><h2 id="battlePickerTitle">Choose a pilot or drone</h2><form method="dialog"><button>Done</button></form></div>
-  <label class="arcade-pilot">Pilot or drone <select id="battlePilot"></select></label><div id="battlePilotFaces" data-page-size="6" data-phone-page-size="4" class="pilot-faces" role="group" aria-label="Battle character portraits"></div>
+  <div class="battle-selection">
+    <button type="button" class="round-control previous-control" id="battlePilotPrevious" aria-label="Previous pilot or drone"></button>
+    <div class="battle-selection-preview">
+      <img id="battleSelectedPortrait" alt="" hidden>
+      <canvas id="battleSelectedDrone" width="192" height="96" aria-label="Selected drone"></canvas>
+      <label>Selected pilot or drone <select id="battlePilot"></select></label>
+    </div>
+    <button type="button" class="round-control next-control" id="battlePilotNext" aria-label="Next pilot or drone"></button>
+  </div>
+  <div id="battlePilotFaces" class="pilot-faces portrait-roster" role="group" aria-label="Battle character portraits"></div>
   <div id="battlePilotStats" class="drone-stat-card" popover="manual">
     <canvas width="192" height="96" aria-label="Battle drone illustration"></canvas>
     <strong></strong><div class="drone-stat-bars"></div><button type="button">Close</button>
   </div>
 </dialog>
-<dialog id="battleAlliesDialog" class="game-picker" aria-labelledby="battleAlliesTitle">
+<dialog id="battleAlliesDialog" class="game-picker wide-roster-picker" aria-labelledby="battleAlliesTitle">
   <div class="game-picker-header"><h2 id="battleAlliesTitle">Choose teammates</h2><form method="dialog"><button>Done</button></form></div>
-  <div id="battleAllyList" class="battle-pick-list" data-page-size="6" data-phone-page-size="4"></div>
+  <div id="battleAllyList" class="pilot-faces portrait-roster"></div>
   <div id="battleAllyStats" class="drone-stat-card" popover="manual">
     <canvas width="192" height="96" aria-label="Battle drone illustration"></canvas>
     <strong></strong><div class="drone-stat-bars"></div><button type="button">Close</button>
   </div>
 </dialog>
-<dialog id="battleOpponentsDialog" class="game-picker" aria-labelledby="battleOpponentsTitle">
+<dialog id="battleOpponentsDialog" class="game-picker wide-roster-picker" aria-labelledby="battleOpponentsTitle">
   <div class="game-picker-header"><h2 id="battleOpponentsTitle">Choose opponents</h2><form method="dialog"><button>Done</button></form></div>
-  <div id="battleOpponentList" class="battle-pick-list" data-page-size="6" data-phone-page-size="4"></div>
+  <div id="battleOpponentList" class="pilot-faces portrait-roster"></div>
   <div id="battleOpponentStats" class="drone-stat-card" popover="manual">
     <canvas width="192" height="96" aria-label="Battle drone illustration"></canvas>
     <strong></strong><div class="drone-stat-bars"></div><button type="button">Close</button>
@@ -348,8 +359,8 @@
 <script src="story.js?v=7"></script>
 <script src="race.js?v=5"></script>
 <script src="audio.js?v=12"></script>
-<script src="battle.js?v=27"></script>
-<script src="game.js?v=52"></script>
+<script src="battle.js?v=28"></script>
+<script src="game.js?v=53"></script>
 <!-- Embedded display font: DejaVu Sans Mono Bold (subset)
 Copyright: Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved.
  Bitstream Vera is a trademark of Bitstream, Inc.

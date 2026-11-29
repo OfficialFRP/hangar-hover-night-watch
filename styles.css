@@ -1597,20 +1597,41 @@ button:focus-visible,select:focus-visible,summary:focus-visible{
 #profileViewport.dragging{cursor:grabbing}
 #profileArt{user-select:none;-webkit-user-drag:none}
 .race-rival-option{display:grid;grid-template-rows:1fr auto;gap:4px;min-width:0}
-#raceRivalFaces .race-rival-option small{display:block;margin-top:4px;color:#a7eadc}
-#raceRivalFaces .race-rival-option button:last-child{min-height:44px;align-content:center;font-size:.8rem}
-#rivalDroneCard{
-  position:fixed;inset:auto;margin:0;width:min(218px,calc(100vw - 16px));
+#raceRivalDialog .race-rival-option small,#racePilotFaces .race-rival-option small{
+  display:block;margin-top:4px;color:#a7eadc;
+}
+.rival-gallery{
+  display:grid;grid-template-columns:44px minmax(0,1fr) 44px;
+  gap:8px;align-items:center;width:min(100%,300px);margin:auto;
+}
+#raceRivalFaces{grid-template-columns:minmax(0,1fr);margin:0}
+#raceRivalFaces button:first-child span{grid-column:auto}
+.hangar-frame-card{display:grid;grid-template-rows:1fr auto;gap:4px;min-width:0}
+#fleet .frame-option .drone-price{min-height:0;font-size:.77rem;font-variant-numeric:tabular-nums}
+#fleet .frame-option .drone-price.purchased{color:#b1b9c5}
+.show-drone-stats,#raceRivalFaces .show-drone-stats,#racePilotFaces .show-drone-stats{
+  min-height:44px;align-content:center;text-align:center;font-size:.8rem;touch-action:manipulation;
+}
+.drone-stat-card{
+  position:fixed;inset:auto;margin:0;width:min(264px,calc(100vw - 16px));
+  max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain;
   padding:8px;border-radius:10px;border:1px solid #78a5bd;background:#131e30;
   color:#edf7ff;box-shadow:0 6px 20px #080c17aa;text-align:center;
 }
-#rivalDroneCard canvas{height:66px;object-fit:contain}
-#rivalDroneCard p{margin:5px 0;font-size:.8rem}
-#rivalDroneCard strong{font-size:.9rem}
-#rivalDroneCard button{min-height:44px;width:100%}
-#rivalDroneCard:not(.pinned){pointer-events:none}
-#rivalDroneCard:not(.pinned) button{display:none}
+.drone-stat-card canvas{height:60px;object-fit:contain}
+.drone-stat-card strong{font-size:.9rem}
+.drone-stat-card button{min-height:44px;width:100%;margin-top:5px}
+.drone-stat-card:not(.pinned){pointer-events:none}
+.drone-stat-card:not(.pinned) button{display:none}
+.drone-stat-bars{display:grid;gap:4px;margin-top:5px}
+.drone-stat-bars>div{display:grid;grid-template-columns:1fr auto;gap:1px 6px;text-align:left;font-size:.75rem}
+.drone-stat-bars meter{width:100%;height:10px;grid-column:1/-1;accent-color:#80e6d4}
+.drone-stat-card fieldset{margin:8px 0 4px;padding:4px;border:1px solid #567788}
+.drone-stat-card legend{font-size:.75rem}
+.drone-stat-card label{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:.77rem}
+.drone-stat-card select{min-height:44px;font-size:16px}
+#openingCredits{cursor:pointer}
 @media(max-width:650px),(pointer:coarse){
-  #raceRivalFaces{grid-template-columns:repeat(2,minmax(0,1fr))}
   .drone-gallery{gap:4px}
+  .drone-stat-card.pinned{width:min(320px,calc(100vw - 16px))}
 }

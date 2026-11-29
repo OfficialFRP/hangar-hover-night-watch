@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=51">
+<link rel="stylesheet" href="styles.css?v=52">
 
 <section id="startScreen" class="launch-screen" aria-labelledby="startTitle">
   <div class="start-panel">
@@ -33,7 +33,7 @@
     <a id="openingInspire" href="https://www.inspireclothing.art/" target="_blank" rel="noopener"
       aria-label="Visit Team Inspire" hidden></a>
     <div class="opening-controls">
-      <button id="skipCredits" type="button">Skip credits</button>
+      <button id="skipCredits" type="button">Click or tap anywhere to skip</button>
     </div>
   </div>
 </section>
@@ -252,14 +252,24 @@
 </div>
 </main>
 <div id="achievementToast" role="status" aria-live="polite" hidden></div>
+<div id="hangarDroneCard" class="drone-stat-card" popover="manual">
+  <canvas width="192" height="96" aria-label="Drone illustration"></canvas>
+  <strong></strong>
+  <div class="drone-stat-bars"></div>
+  <button type="button" class="close-drone-stats">Close</button>
+</div>
 <dialog id="raceRivalDialog" class="game-picker" aria-labelledby="raceRivalTitle">
   <div class="game-picker-header"><h2 id="raceRivalTitle">Choose opponent</h2><form method="dialog"><button>Done</button></form></div>
   <label class="arcade-pilot">Opponent <select id="raceRival"></select></label>
-  <div id="raceRivalFaces" class="pilot-faces" data-page-size="6" data-phone-page-size="4"></div>
-  <div id="rivalDroneCard" popover="manual">
+  <div class="rival-gallery">
+    <button type="button" class="round-control previous-control" id="rivalPrevious" aria-label="Previous opponent"></button>
+    <div id="raceRivalFaces" class="pilot-faces"></div>
+    <button type="button" class="round-control next-control" id="rivalNext" aria-label="Next opponent"></button>
+  </div>
+  <div id="rivalDroneCard" class="drone-stat-card" popover="manual">
     <canvas width="192" height="96" aria-label="Opponent drone illustration"></canvas>
     <strong id="rivalDroneName"></strong>
-    <p id="rivalDroneStats"></p>
+    <div class="drone-stat-bars"></div><fieldset id="raceTuning"><legend>Race tuning · all tiers unlocked</legend></fieldset>
     <button type="button" id="rivalDroneClose">Close</button>
   </div>
 </dialog>
@@ -283,6 +293,12 @@
 <dialog id="racePilotDialog" class="game-picker" aria-labelledby="racePickerTitle">
   <div class="game-picker-header"><h2 id="racePickerTitle">Choose a pilot or drone</h2><form method="dialog"><button>Done</button></form></div>
   <label class="arcade-pilot">Pilot or drone <select id="racePilot"></select></label><div id="racePilotFaces" data-page-size="6" data-phone-page-size="4" class="pilot-faces" role="group" aria-label="Race character portraits"></div>
+  <div id="racePilotDroneCard" class="drone-stat-card" popover="manual">
+    <canvas width="192" height="96" aria-label="Pilot drone illustration"></canvas>
+    <strong></strong><div class="drone-stat-bars"></div>
+    <fieldset><legend>Race tuning · all tiers unlocked</legend></fieldset>
+    <button type="button">Close</button>
+  </div>
 </dialog>
 <dialog id="freePilotDialog" class="game-picker" aria-labelledby="freePickerTitle">
   <div class="game-picker-header"><h2 id="freePickerTitle">Choose a pilot or drone</h2><form method="dialog"><button>Done</button></form></div>
@@ -314,7 +330,7 @@
 <script src="race.js?v=5"></script>
 <script src="audio.js?v=12"></script>
 <script src="battle.js?v=26"></script>
-<script src="game.js?v=50"></script>
+<script src="game.js?v=51"></script>
 <!-- Embedded display font: DejaVu Sans Mono Bold (subset)
 Copyright: Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved.
  Bitstream Vera is a trademark of Bitstream, Inc.

@@ -148,7 +148,7 @@ function writeData(key,value) {
 }
 function freshProgress() {
   const modules = () => fleet.map(() => [0,0,0]);
-  return {orisonExpanded:true,credits:100,cleared:[],selected:0,ownedFrames:[],activeLevels:modules(),levels:modules(),bests:{},achievements:[],noJamClears:[],raceFinishes:0,raceWins:0,fullTimes:[],fullBests:{},raceOpponent:'random',pilotFrames:{},freeBest:0,playerName:'',battleLevels:modules(),omega:normalizeOmega(),completionReward:false};
+  return {orisonExpanded:true,credits:100,cleared:[],selected:0,ownedFrames:[],activeLevels:modules(),levels:modules(),bests:{},achievements:[],noJamClears:[],raceFinishes:0,raceWins:0,fullTimes:[],fullBests:{},raceOpponent:'random',pilotFrames:{},raceTuning:{},freeBest:0,playerName:'',battleLevels:modules(),omega:normalizeOmega(),completionReward:false};
 }
 function loadProgress(key) {
   const saved = readData(key);
@@ -224,6 +224,20 @@ function assignPilotFrames() {
     [key,available.splice(Math.floor(Math.random()*available.length),1)[0]]));
   return true;
 }
+function assignRaceTuning() {
+  const saved = progress.raceTuning;
+  const tiers = Object.fromEntries(Object.keys(crew).map(key => [key,
+    upgrades.map(({max},index) => {
+      const value = saved?.[key]?.[index];
+      return Number.isInteger(value) && value >= 0 && value <= max ? value : 1+Math.floor(Math.random()*max);
+    })]));
+  const changed = JSON.stringify(saved) !== JSON.stringify(tiers);
+  progress.raceTuning = tiers;
+  return changed;
+}
+function raceTiers(pilot) {
+  return progress.raceTuning[pilot] ?? upgrades.map(({max}) => max);
+}
 const arcadeChoice = {race:'equipped',free:'equipped'};
 function renderPilotFaces(container,select,keys,onChoose,decorate) {
   container.replaceChildren(...keys.map(key => {
@@ -259,8 +273,9 @@ function renderPilotFaces(container,select,keys,onChoose,decorate) {
 function refreshRacePilotFaces() {
   const select = get('#racePilot');
   const omegaChoice = frameAvailable(omegaFrameIndex) && progress.selected !== omegaFrameIndex ? ['owned-'+omegaFrameIndex] : [];
-  renderPilotFaces(get('#racePilotFaces'),select,['equipped',...omegaChoice,...unlockedPilots()],
-    () => select.dispatchEvent(new Event('change')));
+  renderPilotFaces(get('#racePilotFaces'),select,['equipped',...omegaChoice,...Object.keys(crew)],
+    () => select.dispatchEvent(new Event('change')),
+    (button,name,key) => crew[key] ? rivalDroneOption(button,name,key,get('#racePilotDroneCard')) : button);
 }
 function updatePilotPicker(mode,select) {
   updateHudText('#'+mode+'PilotPicker',select.selectedOptions[0] ? 'Pilot · '+select.selectedOptions[0].textContent : 'Choose pilot');
@@ -280,7 +295,7 @@ function arcadeOptions(mode) {
     if (frameAvailable(index)) add('owned-'+index,frame.name);
   });
   for (const [key,mission] of Object.entries(pilotUnlocks)) {
-    const unlocked = hasKingAccess() || progress.campaignNext >= mission;
+    const unlocked = mode === 'race' || hasKingAccess() || progress.campaignNext >= mission;
     add(key,crew[key][0]+' · '+(unlocked ? fleet[progress.pilotFrames[key]].name : 'Unlock after Story '+mission),!unlocked);
   }
   select.value = arcadeChoice[mode];
@@ -292,7 +307,7 @@ function arcadeOptions(mode) {
 function arcadeLoadout(index) {
   const mode = index === -1 ? 'race' : 'free';
   const choice = arcadeChoice[mode];
-  if (unlockedPilots().includes(choice)) return {frame:progress.pilotFrames[choice],pilot:choice};
+  if (mode === 'race' ? Object.hasOwn(crew,choice) : unlockedPilots().includes(choice)) return {frame:progress.pilotFrames[choice],pilot:choice};
   const owned = choice.startsWith('owned-') ? Number(choice.slice(6)) : progress.selected;
   return {frame:frameAvailable(owned) ? owned : progress.selected};
 }
@@ -341,6 +356,8 @@ const omegaArt = new Image();
 omegaArt.src = 'assets/omega-xlr.webp';
 const onyxArt = new Image();
 onyxArt.src = 'assets/onyx-m15.webp?v=3';
+const sentinelArt = new Image();
+sentinelArt.src = 'assets/sentinel-ring.webp';
 const customDroneArt = new Map([
   [4,'vector-b9'],[7,'onyx-ring'],[8,'ember-e6'],[9,'harbor-h8'],[11,'cirrus-c9']
 ].map(([index,file]) => {
@@ -413,7 +430,14 @@ const frameButtons = fleet.map((frame,index) => {
 });
 const hangarOrder = fleet.map((frame,index) => ({frame,index})).sort((a,b) =>
   Number(Boolean(a.frame.omega))-Number(Boolean(b.frame.omega)) || (a.frame.cost || 0)-(b.frame.cost || 0));
-get('#fleet').append(...hangarOrder.map(({index}) => frameButtons[index]));
+get('#fleet').append(...hangarOrder.map(({index}) => {
+  const row = document.createElement('div');
+  row.className = 'hangar-frame-card';
+  const details = createStatsButton(fleet[index].name,get('#hangarDroneCard'));
+  row.append(frameButtons[index],details);
+  bindDroneStats(row,frameButtons[index],details,get('#hangarDroneCard'),index);
+  return row;
+}));
 let hangarPreview = null;
 function browseHangar(direction) {
   const current = hangarOrder.findIndex(({index}) => index === (hangarPreview ?? progress.selected));
@@ -518,93 +542,197 @@ function validRaceSections(saved) {
         course.gates.every(pair) && Array.isArray(course.walls) && course.walls.every(wall =>
           coordinates(wall,4) && typeof wall[4] === 'string') &&
         Array.isArray(course.cameras) && course.cameras.every(camera => coordinates(camera,3)) &&
-        section.startTime === (index === 0 ? 0 : sections[index-1].startTime+sections[index-1].splits.at(-1)) &&
+        Math.abs(section.startTime-(index === 0 ? 0 : sections[index-1].startTime+sections[index-1].splits.at(-1))) < 1e-6 &&
         Array.isArray(section.path) && section.path.every(pair) &&
         Array.isArray(section.splits) && section.splits.length === section.path.length &&
         section.splits.length > 1 && section.splits.every((split,index) =>
           Number.isFinite(split) && (index === 0 ? split === 0 : split > section.splits[index-1])) &&
-        (index !== sections.length-1 || saved.finishTime === section.startTime+section.splits.at(-1));
+        (index !== sections.length-1 || Math.abs(saved.finishTime-section.startTime-section.splits.at(-1)) < 1e-6);
     });
 }
 function raceOpponents(pilot) {
-  const available = ['rook',...unlockedPilots()].filter(key => key !== pilot);
-  return [...new Set(available.length ? available : Object.keys(racePilots).filter(key => key !== pilot).slice(0,1))];
+  return Object.keys(crew).filter(key => key !== pilot);
 }
 function renderRaceRivals(opponents) {
   const select = get('#raceRival');
   select.replaceChildren(new Option('Random opponent','random'),
     ...opponents.map(key => new Option(crew[key][0],key)));
-  select.value = progress.raceOpponent;
-  hideRivalDrone();
-  renderPilotFaces(get('#raceRivalFaces'),select,opponents,() => chooseRaceOpponent(select.value),rivalDroneOption);
+  select.value = opponents.includes(progress.raceOpponent) ? progress.raceOpponent : race?.rival ?? 'random';
+  renderRivalCandidate();
 }
-const rivalDroneCard = get('#rivalDroneCard');
-let pinnedRivalDrone;
-function hideRivalDrone() {
-  pinnedRivalDrone?.setAttribute('aria-expanded','false');
-  pinnedRivalDrone = null;
-  rivalDroneCard.classList.remove('pinned');
-  if (rivalDroneCard.matches(':popover-open')) rivalDroneCard.hidePopover();
+function renderRivalCandidate() {
+  const select = get('#raceRival');
+  const faces = get('#raceRivalFaces');
+  closeDroneStats(get('#rivalDroneCard'));
+  if (select.value === 'random') {
+    const choose = document.createElement('button');
+    choose.type = 'button';
+    choose.textContent = 'Choose random opponent';
+    choose.addEventListener('click',() => {
+      chooseRaceOpponent('random');
+      get('#raceRivalDialog').close();
+    });
+    faces.replaceChildren(choose);
+  } else {
+    renderPilotFaces(faces,select,[select.value],() => chooseRaceOpponent(select.value),
+      (button,name,key) => rivalDroneOption(button,name,key,get('#rivalDroneCard')));
+  }
 }
-function rivalDroneOption(button,name,key) {
-  const frame = fleet[progress.pilotFrames[key]];
+function cycleRival(direction) {
+  const select = get('#raceRival');
+  if (select.options.length < 2) return;
+  const count = select.options.length-1;
+  const current = select.selectedIndex-1;
+  select.selectedIndex = current < 0 ? (direction > 0 ? 1 : count) : (current+direction+count)%count+1;
+  renderRivalCandidate();
+}
+get('#rivalPrevious').addEventListener('click',() => cycleRival(-1));
+get('#rivalNext').addEventListener('click',() => cycleRival(1));
+get('#raceRival').addEventListener('change',renderRivalCandidate);
+get('#raceRivalDialog').addEventListener('keydown',event => {
+  if (event.defaultPrevented || event.target.closest('select, .drone-stat-card') ||
+      !['ArrowLeft','ArrowRight'].includes(event.key)) return;
+  event.preventDefault();
+  cycleRival(event.key === 'ArrowRight' ? 1 : -1);
+});
+const droneStatCards = [...document.querySelectorAll('.drone-stat-card')];
+function closeDroneStats(card,restoreFocus = false) {
+  const trigger = card.statTrigger;
+  trigger?.setAttribute('aria-expanded','false');
+  card.statTrigger = null;
+  card.classList.remove('pinned');
+  if (card.matches(':popover-open')) card.hidePopover();
+  if (restoreFocus) trigger?.focus();
+}
+function createStatsButton(label,card) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'show-drone-stats';
+  button.textContent = 'Stats';
+  button.setAttribute('aria-label',label+' stats');
+  button.setAttribute('aria-controls',card.id);
+  button.setAttribute('aria-expanded','false');
+  return button;
+}
+function rivalDroneOption(button,name,key,card) {
+  const index = progress.pilotFrames[key];
   const droneName = document.createElement('small');
-  droneName.textContent = frame.name;
+  droneName.textContent = fleet[index].name;
   name.append(droneName);
   const row = document.createElement('div');
   row.className = 'race-rival-option';
-  const details = document.createElement('button');
-  details.type = 'button';
-  details.textContent = 'Stats';
-  details.setAttribute('aria-label',frame.name+' stats for '+crew[key][0]);
-  details.setAttribute('aria-controls','rivalDroneCard');
-  details.setAttribute('aria-expanded','false');
-  const show = (anchor,pin = false) => {
-    hideRivalDrone();
-    if (pin) {
-      pinnedRivalDrone = details;
-      rivalDroneCard.classList.add('pinned');
-      details.setAttribute('aria-expanded','true');
-    }
-    get('#rivalDroneName').textContent = frame.name;
-    const battery = frame.battery > 0 ? '+'+frame.battery : frame.battery;
-    get('#rivalDroneStats').textContent = 'Thrust '+frame.thrust+' · Braking '+frame.brake+
-      ' · Battery '+battery+' s from course base';
-    drawDronePreview(rivalDroneCard.querySelector('canvas'),frame,2);
-    rivalDroneCard.showPopover();
-    const rect = anchor.getBoundingClientRect();
-    const {offsetWidth:width,offsetHeight:height} = rivalDroneCard;
-    rivalDroneCard.style.left = clamp(rect.left,8,window.innerWidth-width-8)+'px';
-    const top = rect.bottom+height+13 <= window.innerHeight ? rect.bottom+5 : rect.top-height-5;
-    rivalDroneCard.style.top = clamp(top,8,window.innerHeight-height-8)+'px';
-  };
-  button.addEventListener('pointerenter',event => {
-    if (event.pointerType === 'mouse' && !pinnedRivalDrone) show(button);
-  });
-  button.addEventListener('pointerleave',() => {if (!pinnedRivalDrone) hideRivalDrone();});
-  button.addEventListener('focus',() => {if (!pinnedRivalDrone) show(button);});
-  button.addEventListener('blur',() => {if (!pinnedRivalDrone) hideRivalDrone();});
-  details.addEventListener('click',() => {
-    if (pinnedRivalDrone === details) hideRivalDrone();
-    else show(details,true);
-  });
+  if (card.id === 'rivalDroneCard') button.setAttribute('aria-pressed',String(progress.raceOpponent === key));
+  const details = createStatsButton(crew[key][0]+' · '+fleet[index].name,card);
   row.append(button,details);
+  bindDroneStats(button,button,details,card,index,key);
   return row;
 }
-get('#rivalDroneClose').addEventListener('click',() => {
-  const trigger = pinnedRivalDrone;
-  hideRivalDrone();
-  trigger?.focus();
+function renderDroneStatBars(card,index,tiers,racing) {
+  const frame = fleet[index];
+  const stats = droneStats(index,tiers);
+  const battery = racing ? 64+stats.battery : flightStats(index).seconds;
+  const rows = [['Battery',battery,frame.omega ? 300 : 120,' s'],
+    ['Thrust',stats.thrust,1000,''],['Braking',stats.brake,frame.omega ? 100 : 40,''],
+    ['Landing speed',stats.landingSpeed,75,''],['Wind resistance',100*(1-Math.min(frame.windResponse,1)),100,'%'],
+    ['Signal resistance',100*Math.max(0,1-frame.exposure),100,'%']];
+  card.querySelector('.drone-stat-bars').replaceChildren(...rows.map(([name,value,max,unit]) => {
+    const row = document.createElement('div');
+    const label = document.createElement('span');
+    const meter = document.createElement('meter');
+    const number = document.createElement('b');
+    label.textContent = name;
+    meter.min = 0;
+    meter.max = max;
+    meter.value = value;
+    meter.setAttribute('aria-label',name);
+    number.textContent = Number(value.toFixed(1))+unit;
+    row.append(label,number,meter);
+    return row;
+  }));
+}
+function bindDroneStats(hover,button,details,card,index,pilot) {
+  const show = (anchor,pin = false) => {
+    for (const open of droneStatCards) closeDroneStats(open);
+    card.statTrigger = pin ? details : null;
+    card.classList.toggle('pinned',pin);
+    details.setAttribute('aria-expanded',String(pin));
+    const frame = fleet[index];
+    card.querySelector('strong').textContent = frame.name;
+    const update = () => renderDroneStatBars(card,index,pilot ? raceTiers(pilot) : progress.activeLevels[index],Boolean(pilot));
+    update();
+    const tuning = card.querySelector('fieldset');
+    if (tuning) {
+      tuning.hidden = !pin;
+      tuning.replaceChildren(tuning.querySelector('legend'),...upgrades.map(({name,max},module) => {
+        const label = document.createElement('label');
+        const select = document.createElement('select');
+        label.textContent = name;
+        select.setAttribute('aria-label',name+' tier');
+        select.replaceChildren(...Array.from({length:max+1},(_,tier) => new Option('Tier '+tier,tier)));
+        select.value = progress.raceTuning[pilot][module];
+        select.addEventListener('change',() => {
+          progress.raceTuning[pilot][module] = Number(select.value);
+          if (race?.rival === pilot) applyRivalTuning(race);
+          saveProgress();
+          update();
+        });
+        label.append(select);
+        return label;
+      }));
+    }
+    drawDronePreview(card.querySelector('canvas'),frame,2);
+    card.showPopover();
+    const rect = anchor.getBoundingClientRect();
+    const {offsetWidth:width,offsetHeight:height} = card;
+    card.style.left = clamp(rect.left,8,window.innerWidth-width-8)+'px';
+    const top = rect.bottom+height+13 <= window.innerHeight ? rect.bottom+5 : rect.top-height-5;
+    card.style.top = clamp(top,8,window.innerHeight-height-8)+'px';
+  };
+  hover.addEventListener('pointerenter',event => {
+    if (event.pointerType === 'mouse' && !card.statTrigger) show(button);
+  });
+  hover.addEventListener('pointerleave',() => {if (!card.statTrigger) closeDroneStats(card);});
+  button.addEventListener('focus',() => {if (!card.statTrigger) show(button);});
+  button.addEventListener('blur',() => {if (!card.statTrigger) closeDroneStats(card);});
+  details.addEventListener('click',() => {
+    if (card.statTrigger === details) closeDroneStats(card);
+    else show(details,true);
+  });
+}
+for (const card of droneStatCards) {
+  card.querySelector('button').addEventListener('click',() => closeDroneStats(card,true));
+  card.closest('dialog')?.addEventListener('close',() => closeDroneStats(card));
+}
+window.addEventListener('resize',() => droneStatCards.forEach(card => closeDroneStats(card)));
+document.addEventListener('pointerdown',event => {
+  for (const card of droneStatCards) {
+    if (card.statTrigger && !card.contains(event.target) && !card.statTrigger.contains(event.target)) closeDroneStats(card);
+  }
 });
-get('#raceRivalDialog').addEventListener('close',hideRivalDrone);
-get('#raceRivalDialog').addEventListener('keydown',event => {
-  if (event.key !== 'Escape' || !rivalDroneCard.matches(':popover-open')) return;
-  event.preventDefault();
-  const trigger = pinnedRivalDrone;
-  hideRivalDrone();
-  trigger?.focus();
+document.addEventListener('keydown',event => {
+  const card = droneStatCards.find(item => item.matches(':popover-open'));
+  if (event.key === 'Escape' && card) {
+    event.preventDefault();
+    closeDroneStats(card,true);
+  }
 });
-window.addEventListener('resize',hideRivalDrone);
+function applyRivalTuning(match) {
+  const index = progress.pilotFrames[match.rival];
+  const tuned = droneStats(index,raceTiers(match.rival));
+  const factor = clamp(1-(tuned.thrust-560)*.00022-(tuned.brake-20)*.002,.86,1.13);
+  match.battery = match.sections[0].course.seconds+tuned.battery;
+  const ratio = factor/(match.tunePace ?? 1);
+  if (ratio === 1) return;
+  let finishTime = 0;
+  match.sections = match.sections.map(section => {
+    const startTime = finishTime;
+    const splits = section.splits.map(split => split*ratio);
+    finishTime += splits.at(-1);
+    return {...section,startTime,splits};
+  });
+  match.finishTime = finishTime;
+  match.tunePace = factor;
+}
 function chooseRaceOpponent(key) {
   progress.raceOpponent = key;
   selectRace(true);
@@ -638,6 +766,7 @@ function selectRace(force = false) {
     progress.raceMatch = race;
     saveProgress();
   }
+  applyRivalTuning(race);
   const [name,role,portrait] = crew[race.rival];
   get('#racePortrait').src = 'assets/crew-' + (portrait < 8 ? 'expression-' : '') + portrait + '.webp';
   get('#racePortrait').alt = name;
@@ -884,6 +1013,7 @@ function resumeCampaign() {
 }
 
 function showPage(page) {
+  closeDroneStats(get('#hangarDroneCard'));
   if (currentPage === 'story' && page !== 'story') exitStoryFullscreen();
   if (currentPage === 'battle' && page !== 'battle') {pauseBattle(); exitBattleFullscreen();}
   if (currentPage === 'flight' && page !== 'flight') exitFlightFullscreen();
@@ -1004,12 +1134,17 @@ function buyUpgrade(index) {
   setUpgradeTier(index,modules[index]);
   get('#purchaseStatus').textContent = upgrade.name + ' installed on ' + fleet[progress.selected].name + '. ' + progress.credits + ' credits left.' + achievementMessage(bonus);
 }
-function flightStats(index,pilot) {
+function droneStats(index,tiers) {
   const frame = fleet[index];
   if (frame.omega) return {...progress.omega,landingSpeed:38};
-  const [battery,motors,stabilizer] = pilot ? [0,0,0] : progress.activeLevels[index];
-  return {seconds:Math.round((course.seconds + frame.battery + battery*4)*(easyFlight ? 1.3 : 1)),
-    thrust:frame.thrust*(1+.07*motors),brake:frame.brake+2*stabilizer,landingSpeed:38+6*stabilizer};
+  const [battery,motors,stabilizer] = tiers;
+  return {battery:frame.battery+battery*4,thrust:frame.thrust*(1+.07*motors),
+    brake:frame.brake+2*stabilizer,landingSpeed:38+6*stabilizer};
+}
+function flightStats(index,pilot,racing = false) {
+  const tiers = racing ? raceTiers(pilot) : pilot ? [0,0,0] : progress.activeLevels[index];
+  const tuned = droneStats(index,tiers);
+  return {...tuned,seconds:tuned.seconds ?? Math.round((course.seconds+tuned.battery)*(easyFlight ? 1.3 : 1))};
 }
 const omegaInputs = omegaSettings.map(([key,label,min,max]) => {
   const field = document.createElement('label');
@@ -1034,7 +1169,7 @@ const omegaInputs = omegaSettings.map(([key,label,min,max]) => {
 function refreshLoadout() {
   const index = flightLoadout?.frame ?? progress.selected;
   airframe = fleet[index];
-  stats = flightStats(index,flightLoadout?.pilot);
+  stats = flightStats(index,flightLoadout?.pilot,courseIndex === -1);
   renderHangar();
 }
 function updateWallet() {
@@ -1068,7 +1203,9 @@ function renderHangar() {
     const locked = !frameAvailable(index);
     button.disabled = active || (locked && (frame.omega || progress.credits < frame.cost));
     button.setAttribute('aria-pressed',selected);
-    button.innerHTML = '<strong>' + frame.name + '</strong><small>' + frame.desc + '</small><span>' + (selected ? '✓ EQUIPPED' : locked ? (frame.omega ? 'COMPLETE ALL ACHIEVEMENTS' : 'UNLOCK · '+frame.cost+' CR') : 'EQUIP') + '</span>';
+    const price = frame.cost ? '<small class="drone-price'+(locked ? '' : ' purchased')+'">'+frame.cost.toLocaleString()+' CR</small>' : '';
+    button.innerHTML = '<strong>'+frame.name+'</strong><small>'+frame.desc+'</small><span>'+
+      (selected ? '✓ EQUIPPED' : locked ? (frame.omega ? 'COMPLETE ALL ACHIEVEMENTS' : 'UNLOCK') : 'EQUIP')+'</span>'+price;
   });
   modButtons.forEach(({button,info,tiers},index) => {
     const upgrade = upgrades[index];
@@ -1859,32 +1996,19 @@ function drawPatrol(patrol) {
   ctx.stroke();
   ctx.translate(x,y);
   ctx.rotate(patrol.angle);
-  // Armored side pods and a forward scanner distinguish security craft from the fleet.
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 2;
-  ctx.fillStyle = '#1b2432';
-  ctx.strokeStyle = color;
-  for (const side of [-1,1]) {
-    ctx.beginPath();
-    ctx.roundRect(side*12-5,-8,10,20,3);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#8497a4';
-    ctx.fillRect(side*12-2,-4,4,9);
+  if (sentinelArt.complete && sentinelArt.naturalWidth) {
+    ctx.drawImage(sentinelArt,-18,-18,36,36);
+  } else {
+    circle(0,0,16);
     ctx.fillStyle = '#1b2432';
+    ctx.fill();
   }
-  ctx.beginPath();
-  ctx.moveTo(0,-18);
-  ctx.lineTo(10,-6);
-  ctx.lineTo(7,13);
-  ctx.lineTo(-7,13);
-  ctx.lineTo(-10,-6);
-  ctx.closePath();
-  ctx.fill();
+  circle(0,0,17.5);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.4;
   ctx.stroke();
   ctx.fillStyle = color;
-  ctx.fillRect(-5,-7,10,4);
-  ctx.fillRect(-2,5,4,4);
+  ctx.fillRect(-3,-13,6,2);
   ctx.restore();
   label(muted ? 'JAMMED' : patrol.pursuing ? 'PURSUIT' : 'SENTINEL',x,y-23,color,10);
 }
@@ -2939,7 +3063,7 @@ const raceMeters = [
 ];
 function updateRaceBattery(playerBattery,hostile) {
   // The scripted rival pays normal time-based battery use until it finishes.
-  const rivalCapacity = race.sections[0].course.seconds + race.frame.battery;
+  const rivalCapacity = race.battery;
   const rivalCharge = Math.ceil(100*clamp(1-Math.min(elapsed,race.finishTime)/rivalCapacity,0,1));
   for (const [index,charge] of [playerBattery,rivalCharge].entries()) {
     const {meter,card,value} = raceMeters[index];
@@ -3291,7 +3415,6 @@ get('#launchFullRoute').addEventListener('click',() => {
 });
 get('#fullTimesRoute').addEventListener('change',renderFullTimes);
 get('#randomRaceRival').addEventListener('click',() => chooseRaceOpponent('random'));
-get('#raceRival').addEventListener('change',event => chooseRaceOpponent(event.target.value));
 get('#unequipDrone').addEventListener('click',() => equipFrame(0,false));
 get('#backToRacePilots').addEventListener('click',() => {
   selectRace();
@@ -3441,7 +3564,8 @@ function openSave(key,saved) {
   applyKingUpgrades();
   arcadeChoice.race = arcadeChoice.free = 'equipped';
   const pilotsAssigned = assignPilotFrames();
-  if (awardAchievements() || pilotsAssigned || !saved || hasKingAccess()) saveProgress();
+  const tuningAssigned = assignRaceTuning();
+  if (awardAchievements() || pilotsAssigned || tuningAssigned || !saved || hasKingAccess()) saveProgress();
   reset(0);
   renderMissionPage();
   enterGame();
@@ -3531,7 +3655,7 @@ get('#touchStart').addEventListener('click',() => {
     openingVideo.play().catch(finishOpeningCredits);
   });
 });
-get('#skipCredits').addEventListener('click',finishOpeningCredits);
+openingCredits.addEventListener('click',finishOpeningCredits);
 openingVideo.addEventListener('timeupdate',() => {
   get('#openingInspire').hidden = openingVideo.currentTime < 2.5 || openingVideo.currentTime >= 6;
 });
@@ -3670,7 +3794,7 @@ function preloadMedia() {
   const sceneArt = Object.values(campaignReveals).flatMap(({lines}) =>
     lines.flatMap(([, , ,illustration]) => illustration ? [illustration.src] : []));
   const art = ['assets/night-watch-crew-cipher-gray.webp',...portraits.map(name => 'assets/'+name+'.webp'),...sceneArt,...Object.values(caseIntros).map(({src}) => src),caseFour.src];
-  const atlases = [...customDroneArt.values(),atlas,quayAtlas,omegaArt,onyxArt,clubAtlas,storyAtlas,fleetArt,equipmentAtlas,factoryAtlas,workcellAtlas,shipAtlas,shipMachineryAtlas,verticalShipAtlas];
+  const atlases = [sentinelArt,...customDroneArt.values(),atlas,quayAtlas,omegaArt,onyxArt,clubAtlas,storyAtlas,fleetArt,equipmentAtlas,factoryAtlas,workcellAtlas,shipAtlas,shipMachineryAtlas,verticalShipAtlas];
   const media = [
     ...atlases.map(image => () => image.decode()),
     ...art.map(url => () => {

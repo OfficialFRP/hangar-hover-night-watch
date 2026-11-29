@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=61">
+<link rel="stylesheet" href="styles.css?v=62">
 
 <section id="startScreen" class="launch-screen" aria-labelledby="startTitle">
   <div class="start-panel">
@@ -165,8 +165,9 @@
 </section>
 <section id="page-free" class="panel game-menu" hidden>
 <div class="arcade-heading"><h2>Free Flight</h2><div class="flight-launch-options"><button id="freeFlyNow" type="button">Fly Now</button><button id="freeFly" type="button">Open flight deck</button></div></div>
-<p>Fly through endless randomized sectors with unlimited crash respawns and Jams. Clear a sector without crashing to earn credits. Battery carries over. Each yellow recording box adds 2 seconds of battery.</p>
-<img class="mode-cover" src="assets/free-flight.webp" loading="lazy" decoding="async" width="960" height="540" alt="Drone over a harbor at blue hour"><p id="freeRecord"></p>
+<img class="mode-cover" src="assets/free-flight.webp" loading="lazy" decoding="async" width="960" height="540" alt="Drone over a harbor at blue hour">
+<p class="free-flight-description">Fly through endless randomized sectors with unlimited crash respawns and Jams. Clear a sector without crashing to earn credits. Battery carries over. Each yellow recording box adds 2 seconds of battery.</p>
+<p id="freeRecord"></p>
 <div class="pilot-picker-control"><button id="freePilotPicker" type="button" data-game-dialog="freePilotDialog" aria-haspopup="dialog">Choose pilot</button></div>
 
 </section>
@@ -359,8 +360,8 @@
 <script src="story.js?v=7"></script>
 <script src="race.js?v=6"></script>
 <script src="audio.js?v=12"></script>
-<script src="battle.js?v=30"></script>
-<script src="game.js?v=56"></script>
+<script src="battle.js?v=31"></script>
+<script src="game.js?v=57"></script>
 <!-- Embedded display font: DejaVu Sans Mono Bold (subset)
 Copyright: Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved.
  Bitstream Vera is a trademark of Bitstream, Inc.

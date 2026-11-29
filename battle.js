@@ -45,8 +45,8 @@ function renderBattleSetup() {
   const pilot = get('#battlePilot');
   const previousPilot = pilot.value;
   pilot.replaceChildren(new Option('Equipped · '+fleet[progress.selected].name,'equipped'));
-  if (frameAvailable(omegaFrameIndex) && progress.selected !== omegaFrameIndex) {
-    pilot.append(new Option(fleet[omegaFrameIndex].name,'owned-'+omegaFrameIndex));
+  for (const choice of specialDroneChoices()) {
+    pilot.append(new Option(fleet[Number(choice.slice(6))].name,choice));
   }
   for (const key of unlockedPilots()) {
     pilot.append(new Option(crew[key][0]+' · '+fleet[progress.pilotFrames[key]].name,key));
@@ -84,8 +84,12 @@ function renderBattleSetup() {
     'Choose opponents',opponentChoices,allyChoices,Number(get('#battleEnemies').value),pilot);
 }
 function battleFrameIndex(pilot) {
-  return pilot === 'equipped' ? progress.selected : pilot === 'owned-'+omegaFrameIndex ?
-    omegaFrameIndex : progress.pilotFrames[pilot];
+  if (pilot === 'equipped') return progress.selected;
+  if (pilot.startsWith('owned-')) {
+    const index = Number(pilot.slice(6));
+    return frameAvailable(index) ? index : progress.selected;
+  }
+  return progress.pilotFrames[pilot];
 }
 function renderBattleSelectedDrone() {
   const key = get('#battlePilot').value;
@@ -161,16 +165,16 @@ function startBattle() {
   const takePilot = () => available.splice(Math.floor(Math.random()*available.length),1)[0];
   const allyCount = Number(get('#battleAllies').value);
   const enemyCount = Number(get('#battleEnemies').value);
-  const customOmega = pilot === 'owned-'+omegaFrameIndex;
+  const ownedDrone = pilot.startsWith('owned-');
   const playerFrame = battleFrameIndex(pilot);
   const spawn = (team,key,frameIndex,index,total) => ({
     omega:fleet[frameIndex].omega ? {...progress.omega} : null,
-    team,key,frame:fleet[frameIndex],modules:index === 0 && team === 0 ? progress.battleLevels[frameIndex] : [0,0,0],
+    team,key,frame:fleet[frameIndex],modules:index === 0 && team === 0 ? progress.battleLevels[battleModuleFrame(frameIndex)] : [0,0,0],
     x:team ? 855-index%3*35 : 105+index%3*35,y:55+(index+1)*340/(total+1),
     angle:team ? -Math.PI/2 : Math.PI/2,health:battleHullCapacity,maxHull:battleHullCapacity,shotWait:.4+index*.12,scatterWait:0,
     shieldWait:0,shield:0,trail:[],dealt:0,taken:0,totalDealt:0,totalTaken:0,player:team === 0 && index === 0
   });
-  const units = [spawn(0,customOmega ? 'equipped' : pilot,playerFrame,0,allyCount)];
+  const units = [spawn(0,ownedDrone ? 'equipped' : pilot,playerFrame,0,allyCount)];
   for (let i=1;i<allyCount;i++) {
     const key = selected.shift() || takePilot();
     units.push(spawn(0,key,progress.pilotFrames[key],i,allyCount));

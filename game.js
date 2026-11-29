@@ -44,6 +44,11 @@ const fleet = [
   {name:'Omega XLR',color:'#ffffff',thrust:1000,battery:0,brake:100,size:19,exposure:.55,arms:15,rotor:8,windResponse:.08,stability:3,omega:true,desc:'Achievement reward · protected from obstacles and security hazards'}
 ];
 const omegaFrameIndex = fleet.findIndex(frame => frame.omega);
+const axolotlFrameIndex = fleet.push({...fleet[omegaFrameIndex],name:'Axolotl 98',color:'#78ff22',
+  trail:'#63ff38',desc:'Fluorescent green signature frame · Omega-class tuning'})-1;
+function normalizedSaveName(name) {
+  return name.trim().replace(/\s+/g,' ').toUpperCase();
+}
 const omegaSettings = [
   ['seconds','Battery (seconds)',1,300,300],
   ['thrust','Thrust',1,1000,1000],
@@ -61,6 +66,7 @@ function normalizeOmega(saved) {
 }
 function frameAvailable(index,save = progress) {
   const frame = fleet[index];
+  if (index === axolotlFrameIndex) return ['KING JAK','QUEEN MARY'].includes(normalizedSaveName(save.playerName));
   return Boolean(frame && (frame.omega ? save.completionReward === true || save.playerName.includes('XLR') :
     !frame.cost || save.ownedFrames.includes(index)));
 }
@@ -200,7 +206,7 @@ function cleanSaveName(name) {
 }
 function hasKingAccess() {
   return ['KING JAK','QUEEN MARY','QUEEN AMBER','KING ZACH'].includes(
-    progress.playerName.trim().replace(/\s+/g,' ').toUpperCase());
+    normalizedSaveName(progress.playerName));
 }
 function applyKingUpgrades() {
   if (!hasKingAccess()) return;
@@ -250,12 +256,13 @@ function renderPilotFaces(container,select,keys,onChoose,decorate) {
     }
     if (key === 'equipped') {
       name.textContent = 'Equipped';
-    } else if (key === 'owned-'+omegaFrameIndex) {
+    } else if (key.startsWith('owned-')) {
+      const index = Number(key.slice(6));
       const portrait = document.createElement('img');
       portrait.alt = '';
-      portrait.src = omegaArt.src;
+      portrait.src = (customDroneArt.get(index) ?? omegaArt).src;
       button.append(portrait);
-      name.textContent = fleet[omegaFrameIndex].name;
+      name.textContent = fleet[index].name;
     } else {
       const portrait = document.createElement('img');
       portrait.alt = '';
@@ -274,10 +281,16 @@ function renderPilotFaces(container,select,keys,onChoose,decorate) {
     return decorate ? decorate(button,name,key) : button;
   }));
 }
+function specialDroneChoices() {
+  return [omegaFrameIndex,axolotlFrameIndex].filter(index =>
+    progress.selected !== index && frameAvailable(index)).map(index => 'owned-'+index);
+}
+function battleModuleFrame(index) {
+  return index === axolotlFrameIndex ? omegaFrameIndex : index;
+}
 function refreshRacePilotFaces() {
   const select = get('#racePilot');
-  const omegaChoice = frameAvailable(omegaFrameIndex) && progress.selected !== omegaFrameIndex ? ['owned-'+omegaFrameIndex] : [];
-  renderPilotFaces(get('#racePilotFaces'),select,['equipped',...omegaChoice,...Object.keys(crew)],
+  renderPilotFaces(get('#racePilotFaces'),select,['equipped',...specialDroneChoices(),...Object.keys(crew)],
     () => select.dispatchEvent(new Event('change')),
     (button,name,key) => crew[key] ? rivalDroneOption(button,name,key,get('#racePilotDroneCard')) : button);
 }
@@ -363,7 +376,7 @@ onyxArt.src = 'assets/onyx-m15.webp?v=3';
 const sentinelArt = new Image();
 sentinelArt.src = 'assets/sentinel-ring.webp';
 const customDroneArt = new Map([
-  [4,'vector-b9'],[7,'onyx-ring'],[8,'ember-e6'],[9,'harbor-h8'],[11,'cirrus-c9']
+  [4,'vector-b9'],[7,'onyx-ring'],[8,'ember-e6'],[9,'harbor-h8'],[11,'cirrus-c9'],[axolotlFrameIndex,'axolotl-98']
 ].map(([index,file]) => {
   const image = new Image();
   image.src = 'assets/'+file+'.webp';
@@ -434,7 +447,7 @@ const frameButtons = fleet.map((frame,index) => {
 });
 const hangarOrder = fleet.map((frame,index) => ({frame,index})).sort((a,b) =>
   Number(Boolean(a.frame.omega))-Number(Boolean(b.frame.omega)) || (a.frame.cost || 0)-(b.frame.cost || 0));
-get('#fleet').append(...hangarOrder.map(({index}) => {
+const hangarCards = hangarOrder.map(({index}) => {
   const row = document.createElement('div');
   row.className = 'hangar-frame-card';
   row.append(frameButtons[index]);
@@ -442,11 +455,14 @@ get('#fleet').append(...hangarOrder.map(({index}) => {
   row.setAttribute('aria-label',fleet[index].name+' preview');
   bindDroneStats(row,row,null,get('#hangarDroneCard'),index);
   return row;
-}));
+});
+const axolotlCard = hangarCards.at(-1);
+get('#fleet').append(...hangarCards.slice(0,-1));
 let hangarPreview = null;
 function browseHangar(direction) {
-  const current = hangarOrder.findIndex(({index}) => index === (hangarPreview ?? progress.selected));
-  hangarPreview = hangarOrder[(current+direction+hangarOrder.length)%hangarOrder.length].index;
+  const visible = hangarOrder.filter(({index}) => index !== axolotlFrameIndex || frameAvailable(index));
+  const current = visible.findIndex(({index}) => index === (hangarPreview ?? progress.selected));
+  hangarPreview = visible[(current+direction+visible.length)%visible.length].index;
   renderLoadout();
 }
 get('#hangarPrevious').addEventListener('click',() => browseHangar(-1));
@@ -630,7 +646,7 @@ function renderDroneStatBars(card,index,tiers,racing,battleMode) {
     ['Landing speed',stats.landingSpeed,75,''],['Wind resistance',100*(1-Math.min(frame.windResponse,1)),100,'%'],
     ['Signal resistance',100*Math.max(0,1-frame.exposure),100,'%']];
   if (battleMode) {
-    const modules = battleMode === 'player' ? progress.battleLevels[index] : [0,0,0];
+    const modules = battleMode === 'player' ? progress.battleLevels[battleModuleFrame(index)] : [0,0,0];
     const omega = frame.omega ? progress.omega : null;
     rows.splice(0,rows.length,
       ['Hull',omega?.hull ?? battleHullCapacity,omega ? 1120 : defenderHullCapacity,''],
@@ -1132,7 +1148,7 @@ purchaseDialog.addEventListener('close',() => {
 });
 function renderBattleModules() {
   get('#battleMods').replaceChildren(...battleModules.map((module,index) => {
-    const frame = progress.selected;
+    const frame = battleModuleFrame(progress.selected);
     const owned = progress.battleLevels[frame][index];
     const cost = module.cost*(owned+1);
     const card = document.createElement('article');
@@ -1154,7 +1170,7 @@ function renderBattleModules() {
       progress.battleLevels[frame][index]++;
       saveProgress();
       renderHangar();
-      get('#purchaseStatus').textContent = module.name+' upgraded on '+fleet[frame].name+'.';
+      get('#purchaseStatus').textContent = module.name+' upgraded on '+fleet[progress.selected].name+'.';
     }));
     card.append(info,button);
     return card;
@@ -1214,6 +1230,12 @@ function updateWallet() {
   updateHudText('#freeWallet',progress.credits.toLocaleString()+' CR');
 }
 function renderHangar() {
+  if (frameAvailable(axolotlFrameIndex)) {
+    if (!axolotlCard.isConnected) get('#fleet').append(axolotlCard);
+  } else {
+    axolotlCard.remove();
+    if (hangarPreview === axolotlFrameIndex) hangarPreview = null;
+  }
   const active = state === 'flying' || state === 'paused';
   renderAchievements();
   renderBattleModules();
@@ -1230,6 +1252,7 @@ function renderHangar() {
   get('#loadoutStats').textContent = equipped.seconds + ' s battery · ' + Math.round(equipped.thrust) +
     ' thrust · ' + equipped.brake.toFixed(1) + ' braking';
   get('#omegaSettings').hidden = !equippedFrame.omega;
+  if (equippedFrame.omega) get('#omegaSettings h3').textContent = equippedFrame.name+' tuning · shared Omega-class settings';
   get('#standardUpgrades').hidden = Boolean(equippedFrame.omega);
   get('#omegaFields').disabled = active || Boolean(battle);
   for (const [key,input] of omegaInputs) input.value = progress.omega[key];
@@ -2865,7 +2888,7 @@ function drawOmegaShine(surface,x,y,radius,opacity) {
 }
 function drawDroneTrail(points,frame,end,surface = ctx,clock = elapsed,teamColor) {
   if (points.length < 2) return;
-  const ink = teamColor || (frame.onyx ? '#84fff1' : frame.color);
+  const ink = frame.trail || teamColor || (frame.onyx ? '#84fff1' : frame.color);
   surface.save();
   surface.lineCap = 'round';
   for (let i=0;i<points.length;i++) {
@@ -2877,15 +2900,15 @@ function drawDroneTrail(points,frame,end,surface = ctx,clock = elapsed,teamColor
     surface.beginPath();
     surface.moveTo(a.x,a.y);
     surface.lineTo(b.x,b.y);
-    surface.strokeStyle = frame.omega && !teamColor ? '#b5dbff' : hue;
+    surface.strokeStyle = frame.omega && !teamColor && !frame.trail ? '#b5dbff' : hue;
     surface.globalAlpha = .2*strength;
     surface.lineWidth = 2+12*strength;
     surface.stroke();
-    surface.strokeStyle = frame.omega ? '#fff' : hue;
+    surface.strokeStyle = frame.omega && !frame.trail ? '#fff' : hue;
     surface.globalAlpha = .76*strength;
     surface.lineWidth = .5+(frame.omega ? 4.8 : 3.6)*strength;
     surface.stroke();
-    if (frame.omega && !reduceFlightEffects.matches && strength > .2 && Math.round(a.time/trailSampleInterval)%5 === 0) {
+    if (frame.omega && !frame.trail && !reduceFlightEffects.matches && strength > .2 && Math.round(a.time/trailSampleInterval)%5 === 0) {
       drawOmegaShine(surface,a.x,a.y,1+3.5*strength,.85*strength);
     }
   }
@@ -3657,10 +3680,12 @@ function chooseSave(creating) {
         awardAchievements();
         if (!frameAvailable(progress.selected)) progress.selected = 0;
         saveProgress();
-        if (airframe.omega && !frameAvailable(omegaFrameIndex)) reset(courseIndex,false,storyFlight);
+        if (!frameAvailable(axolotlFrameIndex) && battle?.units.some(unit => unit.frame === fleet[axolotlFrameIndex])) battle = undefined;
+        if (airframe.omega && !frameAvailable(fleet.indexOf(airframe))) reset(courseIndex,false,storyFlight);
         else refreshLoadout();
       } else {
         saved.playerName = name;
+        if (!frameAvailable(saved.selected,saved)) saved.selected = 0;
         writeData(key,saved);
       }
       chooseSave(false);

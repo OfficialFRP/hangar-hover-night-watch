@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=63">
+<link rel="stylesheet" href="styles.css?v=64">
 
 <section id="startScreen" class="launch-screen" aria-labelledby="startTitle">
   <div class="start-panel">
@@ -180,12 +180,14 @@
   <button type="button" id="fullHangar">Change drone</button>
 </section>
 <section id="page-battle" class="panel game-menu" hidden>
-  <h2>Drone Battle</h2>
+  <div class="arcade-heading">
+    <h2>Drone Battle</h2>
+    <div class="flight-launch-options"><button id="battleStart" type="button">Battle Now</button></div>
+  </div>
   <img class="mode-cover" src="assets/drone-battle-cover.webp" loading="lazy" decoding="async" width="960" height="540" alt="Two drones facing off in a neon warehouse arena">
   <p id="battleLocked">Locked · Complete all three Story cases to unlock Drone Battle.</p>
   <div id="battleSetup" hidden>
     <div class="battle-settings">
-      <button id="battleStart" class="battle-setup-start">Battle Now</button>
       <label>Game mode <select id="battleMode"><option value="elimination">Battle Royal</option><option value="capture">Capture the Flag</option></select></label>
       <div class="pilot-picker-control"><button id="battlePilotPicker" type="button" data-game-dialog="battlePilotDialog" aria-haspopup="dialog">Choose pilot or drone</button></div>
       <label>Your team size <input id="battleAllies" type="number" min="1" max="11" value="1"></label>

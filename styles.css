@@ -927,7 +927,6 @@ main header .kicker{
   border-radius:8px;font-weight:700;box-shadow:0 4px 18px #08101c;
 }
 .battle-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.battle-setup-start{grid-column:2;justify-self:end;min-height:44px}
 #omegaFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:12px;padding:0;border:0;margin:0}
 #omegaFields label{display:grid;gap:5px;color:var(--accent);font-size:.875rem}
 #omegaFields input{width:100%;min-width:0;min-height:44px;padding:6px 10px;font:inherit;font-size:16px;color:inherit;background:#101622;border:1px solid #536278;border-radius:6px}
@@ -1007,7 +1006,7 @@ main header .kicker{
 
 main:has(#page-battle:not([hidden]) #battleArena:not([hidden])){max-width:1640px}
 #page-battle:has(#battleArena:not([hidden])){padding:clamp(4px,1vw,12px)}
-#page-battle:has(#battleArena:not([hidden])) > h2{display:none}
+#page-battle:has(#battleArena:not([hidden])) > .arcade-heading{display:none}
 .battle-view{position:relative;grid-area:1/2;min-width:0}
 .battle-view #battleCanvas{width:100%;height:auto}
 #battleRoundOverlay{
@@ -1452,7 +1451,7 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) .layout{flex:1;m
 .flight-launch-options{display:flex;justify-content:flex-end;gap:6px;grid-column:2}
 .flight-launch-options button:first-child{background:#a6f2d6;color:#112632;border-color:#a6f2d6;font-weight:750}
 @media(max-width:420px){
-  #page-race .arcade-heading,#page-free .arcade-heading,#page-full .arcade-heading{grid-template-columns:minmax(0,1fr)}
+  :is(#page-race,#page-free,#page-full,#page-battle) .arcade-heading{grid-template-columns:minmax(0,1fr)}
   .flight-launch-options{grid-column:1;justify-content:flex-start}
 }
 
@@ -1687,7 +1686,6 @@ button:focus-visible,select:focus-visible,summary:focus-visible{
   .battle-selection-preview select{width:100%}
   .battle-selection-preview canvas{width:78px;height:42px}
   .battle-selection-preview img{width:38px;height:38px}
-  #battleStart{grid-column:1/-1;justify-self:stretch}
 }
 @media(orientation:landscape) and (pointer:coarse) and (max-height:560px){
   .game-picker .portrait-roster{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -1742,4 +1740,12 @@ button:focus-visible,select:focus-visible,summary:focus-visible{
 
 @media(max-width:650px) and (orientation:portrait){
   #page-hangar .drone-gallery #loadout{max-height:clamp(68px,15dvh,104px)}
+}
+
+:is(#page-battle,#page-full,#page-free) > .arcade-heading + .mode-cover{
+  display:block;margin-block-start:12px;
+}
+#page-battle:has(#battleSetup[hidden]) > .arcade-heading .flight-launch-options{display:none}
+@media(max-width:420px){
+  #battleStart{flex:1;max-width:none}
 }

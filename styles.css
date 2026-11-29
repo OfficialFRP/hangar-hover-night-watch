@@ -666,21 +666,21 @@ body::before{
 #characterProfile form{display:flex;justify-content:flex-end;margin-bottom:8px}
 #characterProfile form button{min-height:44px}
 .profile-gallery{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center}
-:is(.profile-gallery > button,#boardPrevious,#boardNext){
+:is(.profile-gallery > button,.round-control,#boardPrevious,#boardNext){
   display:grid;place-items:center;min-height:44px;padding:0;touch-action:manipulation;
   color:#c7edf4;background:#17283b;border:1px solid #55768a;border-radius:50%;
   box-shadow:inset 0 1px #d1f3ff22;
 }
-:is(.profile-gallery > button,#boardPrevious,#boardNext)::before{
+:is(.profile-gallery > button,.previous-control,.next-control,#boardPrevious,#boardNext)::before{
   content:"";width:11px;height:11px;border:solid currentColor;border-width:0 2px 2px 0;
   border-radius:1px;transform:translateX(-2px) rotate(-45deg);
 }
-:is(.profile-gallery #profilePrevious,#boardPrevious)::before{transform:translateX(2px) rotate(135deg)}
-:is(.profile-gallery > button,#boardPrevious,#boardNext):not(:disabled):is(:hover,:focus-visible){
+:is(.profile-gallery #profilePrevious,.previous-control,#boardPrevious)::before{transform:translateX(2px) rotate(135deg)}
+:is(.profile-gallery > button,.round-control,#boardPrevious,#boardNext):not(:disabled):is(:hover,:focus-visible){
   color:#efffff;background:#233d51;border-color:#9becf5;
 }
-:is(.profile-gallery > button,#boardPrevious,#boardNext):not(:disabled):active{background:#31546a}
-:is(.profile-gallery > button,#boardPrevious,#boardNext):disabled{opacity:.4}
+:is(.profile-gallery > button,.round-control,#boardPrevious,#boardNext):not(:disabled):active{background:#31546a}
+:is(.profile-gallery > button,.round-control,#boardPrevious,#boardNext):disabled{opacity:.4}
 #profileViewport{
   --profile-height:min(52dvh,430px);
   height:var(--profile-height);overflow:auto;overscroll-behavior:contain;
@@ -1311,11 +1311,11 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) .layout{flex:1;m
 }
 #battleArena:not(:has(#battleRecap:not([hidden]))) .battle-stage{
   display:grid;grid-area:2/1;min-height:0;
-  grid-template-columns:clamp(106px,16vw,202px) minmax(0,1fr) clamp(106px,16vw,202px);
-  grid-template-rows:minmax(0,1fr);gap:6px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:auto minmax(0,1fr);gap:5px;
 }
 #battleArena:not(:has(#battleRecap:not([hidden]))) .battle-view{
-  grid-area:1/2;align-self:stretch;min-height:0;
+  grid-area:2/1/3/-1;align-self:stretch;min-height:0;
 }
 #page-battle #battleArena:not(:has(#battleRecap:not([hidden]))) #battleCanvas{
   position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;
@@ -1326,10 +1326,10 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) .layout{flex:1;m
 }
 #battleArena:not(:has(#battleRecap:not([hidden]))) .battle-instructions{display:none}
 #battleArena:not(:has(#battleRecap:not([hidden]))) .battle-roster{
-  align-self:start;min-height:0;max-height:100%;
+  display:flex;align-self:start;min-height:0;max-height:none;overflow-x:auto;overflow-y:hidden;
 }
 #battleArena:not(:has(#battleRecap:not([hidden]))) #battleFriendly{grid-area:1/1}
-#battleArena:not(:has(#battleRecap:not([hidden]))) #battleOpposing{grid-area:1/3}
+#battleArena:not(:has(#battleRecap:not([hidden]))) #battleOpposing{grid-area:1/2}
 .battle-pilot{
   grid-template-columns:clamp(28px,4vw,46px) minmax(0,1fr);gap:5px;padding:5px;
 }
@@ -1337,14 +1337,7 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) .layout{flex:1;m
   font-size:clamp(11px,1.4vw,14px);line-height:1.18;white-space:normal;overflow-wrap:anywhere;
 }
 .battle-pilot small{font-size:clamp(10px,1.2vw,12px)}
-@media(orientation:portrait) and (max-width:850px){
-  #battleArena:not(:has(#battleRecap:not([hidden]))) .battle-stage{
-    grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr);
-  }
-  #battleArena:not(:has(#battleRecap:not([hidden]))) .battle-view{grid-area:2/1/3/3}
-  #battleArena:not(:has(#battleRecap:not([hidden]))) #battleOpposing{grid-area:1/2}
-  .battle-roster .battle-pilot{flex:0 0 clamp(122px,42vw,176px)}
-}
+.battle-roster .battle-pilot{flex:0 0 clamp(124px,18vw,174px);min-width:0}
 @media(max-height:640px){
   main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) header{padding:0 0 4px;gap:4px}
   main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) header .game-logo img{width:30px;height:auto}
@@ -1352,12 +1345,6 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) .layout{flex:1;m
   main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) header :is(.kicker,#campaign,#wallet,.inspire-link){display:none}
   #battleArena .battle-controls .joystick{--stick-size:clamp(48px,15dvh,74px)}
 }
-@media(orientation:landscape) and (max-height:430px){
-  #battleArena:not(:has(#battleRecap:not([hidden]))) .battle-stage{
-    grid-template-columns:clamp(100px,17vw,150px) minmax(0,1fr) clamp(100px,17vw,150px);
-  }
-}
-
 /* Keep the playfield clear of touch controls and display cutouts on phones. */
 @media(pointer:coarse),(max-width:650px){
   main{
@@ -1380,24 +1367,13 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) .layout{flex:1;m
   }
 }
 @media(orientation:landscape) and (max-height:540px) and (pointer:coarse){
-  #battleArena:not(:has(#battleRecap:not([hidden]))){
-    grid-template-columns:clamp(86px,15vw,138px) minmax(0,1fr) clamp(86px,15vw,138px);
-    align-items:stretch;
-  }
-  #battleArena:not(:has(#battleRecap:not([hidden]))) :is(.battle-stage,.battle-controls){display:contents}
-  #battleArena:not(:has(#battleRecap:not([hidden]))) .battle-status{grid-area:1/1/2/-1}
-  #battleArena:not(:has(#battleRecap:not([hidden]))) .battle-view{grid-area:2/2/4/3}
-  #battleArena:not(:has(#battleRecap:not([hidden]))) #battleFriendly{grid-area:2/1}
-  #battleArena:not(:has(#battleRecap:not([hidden]))) #battleOpposing{grid-area:2/3}
-  #battleArena:not(:has(#battleRecap:not([hidden]))) #battleStick{
-    grid-area:3/1;align-self:end;justify-self:center;margin:0;
-  }
+  #battleArena:not(:has(#battleRecap:not([hidden]))) .battle-controls{padding:2px 5px}
   #battleArena:not(:has(#battleRecap:not([hidden]))) .battle-weapons{
-    grid-area:3/3;display:grid;grid-template-columns:minmax(0,1fr);
-    align-self:end;margin:0;gap:3px;
+    grid-template-columns:repeat(3,minmax(44px,1fr));gap:4px;
   }
-  #battleArena:not(:has(#battleRecap:not([hidden]))) .battle-weapons button{
-    width:100%;min-width:44px;padding:3px;white-space:normal;
+  .battle-roster .battle-pilot{grid-template-columns:24px minmax(0,1fr);padding:3px}
+  .battle-roster .battle-pilot strong,.battle-roster .battle-pilot small{
+    overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
   }
 }
 
@@ -1603,3 +1579,33 @@ button:focus-visible,select:focus-visible,summary:focus-visible{
 }
 #page-story.story-board-open .story-slide-panel > button{width:44px;height:44px}
 #freeWallet{color:#a8f5ab;font-size:.85rem;font-variant-numeric:tabular-nums}
+
+.drone-gallery{
+  display:grid;grid-template-columns:44px minmax(0,440px) 44px;
+  justify-content:center;align-items:center;gap:6px;margin-bottom:5px;
+}
+#page-hangar .drone-gallery #loadout{margin:0}
+.hangar-preview{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+.hangar-preview[hidden]{display:none}
+.hangar-preview button{min-height:44px;font-size:.82rem}
+#profileViewport.zoomed{cursor:grab}
+#profileViewport.dragging{cursor:grabbing}
+#profileArt{user-select:none;-webkit-user-drag:none}
+.race-rival-option{display:grid;grid-template-rows:1fr auto;gap:4px;min-width:0}
+#raceRivalFaces .race-rival-option small{display:block;margin-top:4px;color:#a7eadc}
+#raceRivalFaces .race-rival-option button:last-child{min-height:44px;align-content:center;font-size:.8rem}
+#rivalDroneCard{
+  position:fixed;inset:auto;margin:0;width:min(218px,calc(100vw - 16px));
+  padding:8px;border-radius:10px;border:1px solid #78a5bd;background:#131e30;
+  color:#edf7ff;box-shadow:0 6px 20px #080c17aa;text-align:center;
+}
+#rivalDroneCard canvas{height:66px;object-fit:contain}
+#rivalDroneCard p{margin:5px 0;font-size:.8rem}
+#rivalDroneCard strong{font-size:.9rem}
+#rivalDroneCard button{min-height:44px;width:100%}
+#rivalDroneCard:not(.pinned){pointer-events:none}
+#rivalDroneCard:not(.pinned) button{display:none}
+@media(max-width:650px),(pointer:coarse){
+  #raceRivalFaces{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .drone-gallery{gap:4px}
+}

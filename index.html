@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=48">
+<link rel="stylesheet" href="styles.css?v=49">
 
 <section id="startScreen" class="launch-screen" aria-labelledby="startTitle">
   <div class="start-panel">
@@ -127,7 +127,11 @@
 <div class="upgrade-tools"><h2>Practice missions</h2><button id="returnFlight">Return to flight</button></div><p class="practice-note">Practice cleared missions and your current Story mission.</p><nav id="mission-list" aria-label="Mission list"></nav>
 <div class="pager"><button id="prevMission">Previous</button><output id="missionPage"></output><button id="nextMission">Next</button></div>
 </section>
-<section id="page-hangar" class="panel game-menu" hidden><h2>Drone hangar</h2><canvas id="loadout" width="440" height="168" aria-label="Selected drone illustration"></canvas><div class="loadout-summary"><strong id="loadoutName"></strong><span id="loadoutStats"></span><button id="unequipDrone" hidden>Unequip</button><button id="openUpgrades">Upgrade equipped drone →</button></div><div id="fleet" data-page-size="6" data-phone-page-size="4"></div>
+<section id="page-hangar" class="panel game-menu" hidden><h2>Drone hangar</h2><div id="hangarGallery" tabindex="-1" class="drone-gallery" role="group" aria-label="Browse drones">
+  <button type="button" class="round-control previous-control" id="hangarPrevious" aria-label="Previous drone" aria-keyshortcuts="ArrowLeft"></button>
+  <canvas id="loadout" width="440" height="168" aria-label="Drone illustration"></canvas>
+  <button type="button" class="round-control next-control" id="hangarNext" aria-label="Next drone" aria-keyshortcuts="ArrowRight"></button>
+</div><div class="hangar-preview" id="hangarPreview" hidden><span id="hangarPreviewName" aria-live="polite"></span><button type="button" id="hangarEquipPreview"></button></div><div class="loadout-summary"><strong id="loadoutName"></strong><span id="loadoutStats"></span><button id="unequipDrone" hidden>Unequip</button><button id="openUpgrades">Upgrade equipped drone →</button></div><div id="fleet" data-page-size="6" data-phone-page-size="4"></div>
 <p class="hangar-note">Win a Race to earn 160 CR, or finish all three sections to earn 50 CR.</p>
 <button id="openAchievements" type="button" data-game-dialog="achievementsDialog" aria-haspopup="dialog">Achievements <span id="achievementCount"></span></button>
 <dialog id="achievementsDialog" class="game-picker" aria-labelledby="achievementsTitle">
@@ -200,6 +204,7 @@
     </div>
     <div class="battle-stage">
       <aside id="battleFriendly" class="battle-roster" aria-label="Your team"></aside>
+      <aside id="battleOpposing" class="battle-roster" aria-label="Opposing team"></aside>
       <div class="battle-view">
         <canvas id="battleCanvas" width="960" height="450" tabindex="-1" aria-label="Three-panel drone battle arena"></canvas>
         <output id="battleCountdown" aria-label="Battle countdown" hidden></output>
@@ -211,7 +216,6 @@
           </div>
         </div>
       </div>
-      <aside id="battleOpposing" class="battle-roster" aria-label="Opposing team"></aside>
     </div>
     <section id="battleRecap" hidden aria-labelledby="battleRecapTitle">
       <h3 id="battleRecapTitle">Battle results</h3>
@@ -237,9 +241,9 @@
     <div id="profileViewport" tabindex="0" role="region" aria-label="Character artwork"><img id="profileArt" alt=""></div>
     <button type="button" id="profileNext" aria-label="Next character" aria-keyshortcuts="ArrowRight"></button>
     <div class="profile-zoom" role="group" aria-label="Character artwork zoom">
-      <button id="profileZoomOut" type="button" aria-label="Zoom out">−</button>
+      <button class="round-control" id="profileZoomOut" type="button" aria-label="Zoom out">−</button>
       <output id="profileZoomLevel" aria-live="polite">100%</output>
-      <button id="profileZoomIn" type="button" aria-label="Zoom in">+</button>
+      <button class="round-control" id="profileZoomIn" type="button" aria-label="Zoom in">+</button>
     </div>
   </div>
   <div class="profile-copy"><h3 id="profileName" aria-live="polite"></h3><p class="character-role" id="profileRole"></p><p id="profileBio"></p></div>
@@ -252,6 +256,12 @@
   <div class="game-picker-header"><h2 id="raceRivalTitle">Choose opponent</h2><form method="dialog"><button>Done</button></form></div>
   <label class="arcade-pilot">Opponent <select id="raceRival"></select></label>
   <div id="raceRivalFaces" class="pilot-faces" data-page-size="6" data-phone-page-size="4"></div>
+  <div id="rivalDroneCard" popover="manual">
+    <canvas width="192" height="96" aria-label="Opponent drone illustration"></canvas>
+    <strong id="rivalDroneName"></strong>
+    <p id="rivalDroneStats"></p>
+    <button type="button" id="rivalDroneClose">Close</button>
+  </div>
 </dialog>
 <dialog id="fullTimesDialog" class="game-picker" aria-labelledby="fullTimesTitle">
   <div class="game-picker-header"><h2 id="fullTimesTitle">Full Flight · Top 13</h2><form method="dialog"><button>Done</button></form></div>
@@ -297,7 +307,7 @@
 <script src="race.js?v=5"></script>
 <script src="audio.js?v=11"></script>
 <script src="battle.js?v=26"></script>
-<script src="game.js?v=48"></script>
+<script src="game.js?v=49"></script>
 <!-- Embedded display font: DejaVu Sans Mono Bold (subset)
 Copyright: Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved.
  Bitstream Vera is a trademark of Bitstream, Inc.

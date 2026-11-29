@@ -218,7 +218,7 @@ function assignPilotFrames() {
   return true;
 }
 const arcadeChoice = {race:'equipped',free:'equipped'};
-function renderPilotFaces(container,select,keys,onChoose) {
+function renderPilotFaces(container,select,keys,onChoose,decorate) {
   container.replaceChildren(...keys.map(key => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -246,7 +246,7 @@ function renderPilotFaces(container,select,keys,onChoose) {
       onChoose();
       container.closest('dialog')?.close();
     });
-    return button;
+    return decorate ? decorate(button,name,key) : button;
   }));
 }
 function refreshRacePilotFaces() {
@@ -407,6 +407,15 @@ const frameButtons = fleet.map((frame,index) => {
 const hangarOrder = fleet.map((frame,index) => ({frame,index})).sort((a,b) =>
   Number(Boolean(a.frame.omega))-Number(Boolean(b.frame.omega)) || (a.frame.cost || 0)-(b.frame.cost || 0));
 get('#fleet').append(...hangarOrder.map(({index}) => frameButtons[index]));
+let hangarPreview = null;
+function browseHangar(direction) {
+  const current = hangarOrder.findIndex(({index}) => index === (hangarPreview ?? progress.selected));
+  hangarPreview = hangarOrder[(current+direction+hangarOrder.length)%hangarOrder.length].index;
+  renderLoadout();
+}
+get('#hangarPrevious').addEventListener('click',() => browseHangar(-1));
+get('#hangarNext').addEventListener('click',() => browseHangar(1));
+get('#hangarEquipPreview').addEventListener('click',() => frameButtons[hangarPreview ?? progress.selected].click());
 function equipFrame(index,purchasing) {
   if (state === 'flying' || state === 'paused') return;
   const frame = fleet[index];
@@ -417,6 +426,7 @@ function equipFrame(index,purchasing) {
     progress.ownedFrames.push(index);
     awardAchievements();
   }
+  hangarPreview = null;
   progress.selected = index;
   saveProgress();
   reset(courseIndex,false,storyFlight);
@@ -518,8 +528,76 @@ function renderRaceRivals(opponents) {
   select.replaceChildren(new Option('Random opponent','random'),
     ...opponents.map(key => new Option(crew[key][0],key)));
   select.value = progress.raceOpponent;
-  renderPilotFaces(get('#raceRivalFaces'),select,opponents,() => chooseRaceOpponent(select.value));
+  hideRivalDrone();
+  renderPilotFaces(get('#raceRivalFaces'),select,opponents,() => chooseRaceOpponent(select.value),rivalDroneOption);
 }
+const rivalDroneCard = get('#rivalDroneCard');
+let pinnedRivalDrone;
+function hideRivalDrone() {
+  pinnedRivalDrone?.setAttribute('aria-expanded','false');
+  pinnedRivalDrone = null;
+  rivalDroneCard.classList.remove('pinned');
+  if (rivalDroneCard.matches(':popover-open')) rivalDroneCard.hidePopover();
+}
+function rivalDroneOption(button,name,key) {
+  const frame = fleet[progress.pilotFrames[key]];
+  const droneName = document.createElement('small');
+  droneName.textContent = frame.name;
+  name.append(droneName);
+  const row = document.createElement('div');
+  row.className = 'race-rival-option';
+  const details = document.createElement('button');
+  details.type = 'button';
+  details.textContent = 'Stats';
+  details.setAttribute('aria-label',frame.name+' stats for '+crew[key][0]);
+  details.setAttribute('aria-controls','rivalDroneCard');
+  details.setAttribute('aria-expanded','false');
+  const show = (anchor,pin = false) => {
+    hideRivalDrone();
+    if (pin) {
+      pinnedRivalDrone = details;
+      rivalDroneCard.classList.add('pinned');
+      details.setAttribute('aria-expanded','true');
+    }
+    get('#rivalDroneName').textContent = frame.name;
+    const battery = frame.battery > 0 ? '+'+frame.battery : frame.battery;
+    get('#rivalDroneStats').textContent = 'Thrust '+frame.thrust+' · Braking '+frame.brake+
+      ' · Battery '+battery+' s from course base';
+    drawDronePreview(rivalDroneCard.querySelector('canvas'),frame,2);
+    rivalDroneCard.showPopover();
+    const rect = anchor.getBoundingClientRect();
+    const {offsetWidth:width,offsetHeight:height} = rivalDroneCard;
+    rivalDroneCard.style.left = clamp(rect.left,8,window.innerWidth-width-8)+'px';
+    const top = rect.bottom+height+13 <= window.innerHeight ? rect.bottom+5 : rect.top-height-5;
+    rivalDroneCard.style.top = clamp(top,8,window.innerHeight-height-8)+'px';
+  };
+  button.addEventListener('pointerenter',event => {
+    if (event.pointerType === 'mouse' && !pinnedRivalDrone) show(button);
+  });
+  button.addEventListener('pointerleave',() => {if (!pinnedRivalDrone) hideRivalDrone();});
+  button.addEventListener('focus',() => {if (!pinnedRivalDrone) show(button);});
+  button.addEventListener('blur',() => {if (!pinnedRivalDrone) hideRivalDrone();});
+  details.addEventListener('click',() => {
+    if (pinnedRivalDrone === details) hideRivalDrone();
+    else show(details,true);
+  });
+  row.append(button,details);
+  return row;
+}
+get('#rivalDroneClose').addEventListener('click',() => {
+  const trigger = pinnedRivalDrone;
+  hideRivalDrone();
+  trigger?.focus();
+});
+get('#raceRivalDialog').addEventListener('close',hideRivalDrone);
+get('#raceRivalDialog').addEventListener('keydown',event => {
+  if (event.key !== 'Escape' || !rivalDroneCard.matches(':popover-open')) return;
+  event.preventDefault();
+  const trigger = pinnedRivalDrone;
+  hideRivalDrone();
+  trigger?.focus();
+});
+window.addEventListener('resize',hideRivalDrone);
 function chooseRaceOpponent(key) {
   progress.raceOpponent = key;
   selectRace(true);
@@ -815,6 +893,11 @@ function showPage(page) {
   get('#page-missions').hidden = page !== 'missions';
   if (page === 'flight') {hud(); flightNeedsRender = true;}
   if (page === 'story') renderStory();
+  if (page === 'hangar') {
+    hangarPreview = null;
+    renderLoadout();
+    if (document.activeElement?.matches('[data-page=hangar]')) get('#hangarGallery').focus({preventScroll:true});
+  }
   if (page === 'race' || page === 'free') arcadeOptions(page);
   if (page === 'race' && race) renderRaceRivals(raceOpponents(arcadeLoadout(-1).pilot));
   if (page === 'full') renderFullFlight();
@@ -2429,7 +2512,10 @@ function paintDrone(ctx,frame,spin) {
   const size = frame.size*2.25;
   const custom = customDroneArt.get(index);
   if (custom?.complete && custom.naturalWidth) {
+    ctx.save();
+    if (index === 4) ctx.rotate(-Math.PI/2);
     ctx.drawImage(custom,-size/2,-size/2,size,size);
+    ctx.restore();
     return;
   }
   if (frame.omega) {
@@ -2570,15 +2656,24 @@ function drawDroneTrail(points,frame,end,surface = ctx,clock = elapsed,teamColor
 }
 function renderLoadout() {
   if (!airframe) return;
-  const preview = get('#loadout');
+  const index = hangarPreview ?? progress.selected;
+  const frame = fleet[index];
+  const browsing = index !== progress.selected;
+  get('#hangarPreview').hidden = !browsing;
+  get('#hangarPreviewName').textContent = frame.name;
+  const equip = get('#hangarEquipPreview');
+  equip.disabled = state === 'flying' || state === 'paused' ||
+    (!frameAvailable(index) && (frame.omega || progress.credits < frame.cost));
+  equip.textContent = frameAvailable(index) ? 'Equip' : frame.omega ? 'Achievement reward' : 'Unlock · '+frame.cost+' CR';
+  drawDronePreview(get('#loadout'),frame,frame.omega ? 3.1 : frame.onyx ? 4.05 : 4.3);
+}
+function drawDronePreview(preview,frame,scale) {
   const surface = preview.getContext('2d');
-  surface.clearRect(0,0,440,168);
+  const {width,height} = preview;
+  surface.clearRect(0,0,width,height);
   surface.save();
-  surface.translate(220,84);
-  const frame = fleet[progress.selected];
-  const scale = frame.omega ? 3.1 : frame.onyx ? 4.05 : 4.3;
+  surface.translate(width/2,height/2);
   surface.scale(scale,scale);
-  surface.rotate(-.22);
   const seconds = performance.now()/1000;
   paintDrone(surface,frame,seconds*19);
   if (frame.omega && !reduceFlightEffects.matches) {
@@ -2955,6 +3050,12 @@ function handleMenuKeyboard(event) {
   const tabs = inGame && !dialog ? pageButtons : [];
   const header = tabs.length ? menuControls(get('main header')) : [];
   const tabIndex = tabs.indexOf(focused);
+  if (inGame && !dialog && currentPage === 'hangar' && tabIndex < 0 && !header.includes(focused) &&
+      (key === 'ArrowLeft' || key === 'ArrowRight')) {
+    event.preventDefault();
+    browseHangar(key === 'ArrowLeft' ? -1 : 1);
+    return;
+  }
   let target;
   if (key === 'Enter') {
     target = controls[0] || tabs.find(tab => tab.getAttribute('aria-pressed') === 'true');
@@ -3414,6 +3515,7 @@ function setProfileZoom(value) {
   const centerX = (profileViewport.scrollLeft + profileViewport.clientWidth/2) / (previousZoom/100);
   profileZoom = clamp(value,100,250);
   profileViewport.style.setProperty('--profile-zoom',profileZoom/100);
+  profileViewport.classList.toggle('zoomed',profileZoom > 100);
   profileViewport.scrollTo(centerX*profileZoom/100-profileViewport.clientWidth/2,
     centerY*profileZoom/100-profileViewport.clientHeight/2);
   get('#profileZoomLevel').value = profileZoom+'%';
@@ -3451,11 +3553,35 @@ function cycleCharacterProfile(direction) {
 }
 get('#profilePrevious').addEventListener('click',() => cycleCharacterProfile(-1));
 get('#profileNext').addEventListener('click',() => cycleCharacterProfile(1));
-profileDialog.addEventListener('keydown',event => {
-  if (event.altKey || event.ctrlKey || event.metaKey || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
-  if (event.target === profileViewport && profileZoom > 100) return;
+let profileDrag;
+profileViewport.addEventListener('pointerdown',event => {
+  if (profileZoom === 100 || event.pointerType !== 'mouse' || event.button !== 0) return;
   event.preventDefault();
-  cycleCharacterProfile(event.key === 'ArrowLeft' ? -1 : 1);
+  profileViewport.focus({preventScroll:true});
+  profileViewport.setPointerCapture(event.pointerId);
+  profileDrag = {x:event.clientX,y:event.clientY,left:profileViewport.scrollLeft,top:profileViewport.scrollTop};
+  profileViewport.classList.add('dragging');
+});
+profileViewport.addEventListener('pointermove',event => {
+  if (!profileDrag || !profileViewport.hasPointerCapture(event.pointerId)) return;
+  profileViewport.scrollTo(profileDrag.left+profileDrag.x-event.clientX,
+    profileDrag.top+profileDrag.y-event.clientY);
+});
+profileViewport.addEventListener('lostpointercapture',() => {
+  profileDrag = null;
+  profileViewport.classList.remove('dragging');
+});
+profileDialog.addEventListener('keydown',event => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  const step = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+  if (!step) return;
+  if (profileZoom > 100 && !event.target.matches('#profilePrevious,#profileNext')) {
+    event.preventDefault();
+    profileViewport.scrollBy(step[0]*35,step[1]*35);
+  } else if (step[0]) {
+    event.preventDefault();
+    cycleCharacterProfile(step[0]);
+  }
 });
 renderCharacterFiles();
 

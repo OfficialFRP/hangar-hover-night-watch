@@ -115,6 +115,13 @@ const achievements = [
 ];
 const pilotUnlocks = {rook:1,cipher:3,patch:2,director:1,sable:3,iman:6,reed:6,morrow:18,kade:12,vey:24,leena:24,mateo:24};
 const freeFlightIndex = -2;
+const fullRoutes = [
+  {id:'1',label:'Case 01',start:0,end:12},
+  {id:'12',label:'Cases 01 + 02',start:0,end:24},
+  {id:'123',label:'Cases 01 + 02 + 03',start:0,end:36},
+  {id:'2',label:'Case 02',start:12,end:24},
+  {id:'3',label:'Case 03',start:24,end:36}
+];
 const allObstacles = [...new Set(courses.flatMap(mission => mission.walls.map(wall => wall[4])))];
 const freeFlightBattery = 37;
 const saveKey = 'hangar-hover-night-watch-v1';
@@ -141,7 +148,7 @@ function writeData(key,value) {
 }
 function freshProgress() {
   const modules = () => fleet.map(() => [0,0,0]);
-  return {orisonExpanded:true,credits:100,cleared:[],selected:0,ownedFrames:[],activeLevels:modules(),levels:modules(),bests:{},achievements:[],noJamClears:[],raceFinishes:0,raceWins:0,fullTimes:[],fullBest:0,raceOpponent:'random',pilotFrames:{},freeBest:0,playerName:'',battleLevels:modules(),omega:normalizeOmega(),completionReward:false};
+  return {orisonExpanded:true,credits:100,cleared:[],selected:0,ownedFrames:[],activeLevels:modules(),levels:modules(),bests:{},achievements:[],noJamClears:[],raceFinishes:0,raceWins:0,fullTimes:[],fullBests:{},raceOpponent:'random',pilotFrames:{},freeBest:0,playerName:'',battleLevels:modules(),omega:normalizeOmega(),completionReward:false};
 }
 function loadProgress(key) {
   const saved = readData(key);
@@ -173,7 +180,7 @@ function loadProgress(key) {
   }
   return {...defaults,...saved,orisonExpanded:true,levels,activeLevels,selected,ownedFrames,bests,
     playerName,fullTimes:rankFullTimes(saved.fullTimes),
-    fullBest:Number.isFinite(saved.fullBest) && saved.fullBest > 0 ? saved.fullBest : rankFullTimes(saved.fullTimes)[0]?.seconds || 0,omega:normalizeOmega(saved.omega),completionReward:saved.completionReward === true,
+    fullBests:normalizeFullBests(saved),omega:normalizeOmega(saved.omega),completionReward:saved.completionReward === true,
     battleLevels:fleet.map((_,frame) => battleModules.map((_,index) =>
       Math.min(battleTierLimit,validCount(saved.battleLevels?.[frame]?.[index])))),
     credits:validCount(saved.credits,defaults.credits),freeBest:validCount(saved.freeBest),
@@ -335,7 +342,7 @@ omegaArt.src = 'assets/omega-xlr.webp';
 const onyxArt = new Image();
 onyxArt.src = 'assets/onyx-m15.webp?v=3';
 const customDroneArt = new Map([
-  [4,'vector-b9'],[8,'ember-e6'],[9,'harbor-h8'],[11,'cirrus-c9']
+  [4,'vector-b9'],[7,'onyx-ring'],[8,'ember-e6'],[9,'harbor-h8'],[11,'cirrus-c9']
 ].map(([index,file]) => {
   const image = new Image();
   image.src = 'assets/'+file+'.webp';
@@ -1184,7 +1191,7 @@ function reset(index, fly = false, chapterFlight = false, run = null, retry = fa
   raceCallouts = 0;
   wasBraking = false;
   get('#raceLive').hidden = index >= 0 && !run;
-  if (run) updateHudText('#raceLive','Leg '+(index+1)+' / '+run.count+' · '+course.name);
+  if (run) updateHudText('#raceLive','Leg '+(index-run.start+1)+' / '+run.count+' · '+course.name);
   if (index === freeFlightIndex) get('#raceLive').textContent = 'Sector 1 · '+course.name;
   if (index === -1) get('#raceLive').textContent = crew[race.rival][0] + ' · “' + raceLine(0) + '”';
   const [x,y] = course.start;
@@ -1232,7 +1239,7 @@ function finish(won, message, collision = false) {
     if (fullRun?.hits > 0) {
       fullRun.hits--;
       respawnArcadeDrone();
-      updateHudText('#raceLive','Leg '+(courseIndex+1)+' / '+fullRun.count+' · Hits left '+fullRun.hits);
+      updateHudText('#raceLive','Leg '+(courseIndex-fullRun.start+1)+' / '+fullRun.count+' · Hits left '+fullRun.hits);
       return;
     }
   }
@@ -1249,15 +1256,15 @@ function finish(won, message, collision = false) {
     const total = run.elapsed + elapsed;
     state = won ? 'won' : 'lost';
     clearInputs();
-    const rankable = won && run.count === courses.length;
+    const rankable = won;
     if (won) {
       const finishTime = Math.round(total*100)/100;
-      const previous = progress.fullBest;
-      const improved = rankable && previous > 0 && finishTime < previous;
-      if (rankable && (!previous || improved)) progress.fullBest = finishTime;
-      const payout = rankable ? 500+(improved ? 1000 : 0) : 0;
+      const previous = progress.fullBests[run.id];
+      const improved = previous > 0 && finishTime < previous;
+      if (!previous || improved) progress.fullBests[run.id] = finishTime;
+      const payout = 500+(improved ? 1000 : 0);
       progress.credits += payout;
-      const bonus = awardAchievements({fullLegs:run.count});
+      const bonus = awardAchievements({fullLegs:run.start === 0 ? run.count : 0});
       if (payout || bonus) saveProgress();
       if (payout) message += ' +500 CR for completing the challenge.'+(improved ? ' +1,000 CR for a new personal best.' : '');
       message += achievementMessage(bonus);
@@ -1266,7 +1273,7 @@ function finish(won, message, collision = false) {
     sound(won ? 'complete' : 'crash');
     const title = won ? 'Full Flight complete' : 'Full Flight ended';
     menu(title,message+' Total time '+formatFullTime(total)+'.',
-      rankable ? 'Record time' : 'Full Flight setup',rankable ? () => recordFullFlight(total) : () => showPage('full'));
+      rankable ? 'Record time' : 'Full Flight setup',rankable ? () => recordFullFlight(total,run) : () => showPage('full'));
     return;
   }
   if (courseIndex === -1) {
@@ -1440,20 +1447,25 @@ function update(dt) {
     sound('charge');
   }
   collectRechargePack(x,y);
-  if (flightProtection === 0 && elapsed + drained >= stats.seconds) {
-    return finish(false, radarLocked ? 'Battery depleted under patrol radar. Break line of sight or use Jam.' : cameraSignal === 'red' ? 'Battery depleted under a red camera. Break its line of sight.' : 'Battery depleted. Press R or fly again.');
-  }
   const target = course.gates[gate];
   const onTarget = target && Math.hypot(x-target[0],y-target[1]) < (easyFlight ? 36 : 29);
   scan = onTarget ? scan + dt*(cameraSignal === 'green' ? 1.6 : 1) : 0;
   if (onTarget && (storyFlight || fullRun || courseIndex < 0 || scan >= .24)) {
     gate++;
     scan = 0;
+    if (courseIndex === freeFlightIndex && gate > (activeRoom.rewardedMarkers || 0)) {
+      activeRoom.rewardedMarkers = gate;
+      drained -= 2;
+      rechargeFlash = 1.2;
+    }
     sound('scan');
+  }
+  if (flightProtection === 0 && elapsed + drained >= stats.seconds) {
+    return finish(false, radarLocked ? 'Battery depleted under patrol radar. Break line of sight or use Jam.' : cameraSignal === 'red' ? 'Battery depleted under a red camera. Break its line of sight.' : 'Battery depleted. Press R or fly again.');
   }
   if (course.exit && (!course.pad || padSecured)) {
     if (doorOpen && x >= 960) {
-      if (fullRun && courseIndex+1 < fullRun.count) enterNewRoom(advanceFullFlight);
+      if (fullRun && courseIndex+1 < fullRun.end) enterNewRoom(advanceFullFlight);
       else if (fullRun) finish(true,'You cleared all '+fullRun.count+' legs of this route.');
       else if (courseIndex === freeFlightIndex) enterNewRoom(advanceFreeSector);
       else if (courseIndex === -1 && raceSection < race.sections.length-1) enterNewRoom(advanceRaceSection);
@@ -1474,7 +1486,8 @@ function update(dt) {
   }
 }
 function fullFlightCount() {
-  return hasKingAccess() ? courses.length : Math.min(courses.length,Math.max(1,(progress.campaignNext || 0)+1));
+  const availableLegs = hasKingAccess() ? courses.length : Math.min(courses.length,(progress.campaignNext || 0)+1);
+  return Math.floor(availableLegs/12)*12;
 }
 function fullFlightCourse(source) {
   if (source.exit || !source.pad) return source;
@@ -1496,8 +1509,13 @@ function fullFlightCourse(source) {
 function flightExitReady() {
   return gate === course.gates.length && (!fullRun || !course.pad || padSecured);
 }
-function startFullFlight(fly = false) {
-  reset(0,fly,false,{count:fullFlightCount(),elapsed:0,hits:3});
+function startFullFlight(fly = false,routeId = fullRun?.id) {
+  const available = fullFlightCount();
+  const route = fullRoutes.find(({id}) => id === routeId) ||
+    fullRoutes.find(({start,end}) => start === 0 && end === available);
+  if (!route || route.end > available) return;
+  reset(route.start,fly,false,{...route,count:route.end-route.start,elapsed:0,hits:3,
+    drone:fleet[progress.selected].name});
   showPage('flight');
 }
 function advanceFullFlight() {
@@ -1506,7 +1524,7 @@ function advanceFullFlight() {
   courseIndex++;
   if (courseIndex%12 === 0) {
     fullRun.hits += 3;
-    if (awardAchievements({fullLegs:courseIndex})) {
+    if (fullRun.start === 0 && awardAchievements({fullLegs:courseIndex})) {
       saveProgress();
       updateWallet();
     }
@@ -1516,45 +1534,76 @@ function advanceFullFlight() {
   padSecured = cellCollected = false;
   jamsLeft = maxJams;
   moveToNextSector();
-  updateHudText('#raceLive','Leg '+(courseIndex+1)+' / '+fullRun.count+' · '+course.name);
+  updateHudText('#raceLive','Leg '+(courseIndex-fullRun.start+1)+' / '+fullRun.count+' · '+course.name);
 }
 function formatFullTime(seconds) {
   const centiseconds = Math.round(seconds*100);
-  return Math.floor(centiseconds/6000)+':'+((centiseconds%6000)/100).toFixed(2).padStart(5,'0');
+  return [Math.floor(centiseconds/6000),Math.floor(centiseconds/100)%60,centiseconds%100]
+    .map(part => String(part).padStart(2,'0')).join(':');
 }
 function rankFullTimes(entries) {
-  return (Array.isArray(entries) ? entries : [])
+  const valid = (Array.isArray(entries) ? entries : [])
     .filter(entry => typeof entry?.name === 'string' && Number.isFinite(entry.seconds) && entry.seconds > 0)
-    .map(entry => ({name:cleanSaveName(entry.name) || 'Pilot',seconds:entry.seconds}))
-    .sort((a,b)=>a.seconds-b.seconds).slice(0,13);
+    .map(entry => ({name:cleanSaveName(entry.name) || 'Pilot',seconds:entry.seconds,
+      route:entry.route ?? '123',drone:cleanSaveName(entry.drone) || 'Drone unknown'}))
+    .sort((a,b)=>a.seconds-b.seconds);
+  return fullRoutes.flatMap(({id}) => valid.filter(entry => entry.route === id).slice(0,13));
+}
+function normalizeFullBests(saved) {
+  const ranked = rankFullTimes(saved.fullTimes);
+  return Object.fromEntries(fullRoutes.map(({id}) => {
+    const best = saved.fullBests?.[id] ?? (id === '123' ? saved.fullBest : undefined);
+    return [id,Number.isFinite(best) && best > 0 ? best : ranked.find(entry => entry.route === id)?.seconds || 0];
+  }));
 }
 function renderFullFlight() {
   const count = fullFlightCount();
-  updateHudText('#fullAccess',count+' / '+courses.length+' Story legs available.');
-  const times = progress.fullTimes;
-  get('#fullTimesEmpty').hidden = times.length !== 0;
-  get('#fullTimes').replaceChildren(...times.map(({name,seconds})=>{
+  updateHudText('#fullAccess',count ? count/12+' / '+courses.length/12+' full cases unlocked.' :
+    'Unlock all 12 missions in Case 01 to start Full Flight.');
+  get('#fullFlyNow').disabled = get('#fullFly').disabled = count === 0;
+  const picker = get('#fullRoute');
+  const chosen = picker.value;
+  picker.replaceChildren(...fullRoutes.filter(({end}) => end <= count).map(({id,label}) => new Option(label,id)));
+  if ([...picker.options].some(option => option.value === chosen)) picker.value = chosen;
+  get('#fullWorkshopDrone').textContent = 'Equipped drone · '+fleet[progress.selected].name;
+  const leaderboard = get('#fullTimesRoute');
+  const previousRoute = leaderboard.value;
+  leaderboard.replaceChildren(...fullRoutes.map(({id,label}) => new Option(label,id)));
+  leaderboard.value = previousRoute || fullRoutes.find(({start,end}) => start === 0 && end === count)?.id || '1';
+  renderFullTimes();
+}
+function renderFullTimes() {
+  const route = fullRoutes.find(({id}) => id === get('#fullTimesRoute').value);
+  const times = progress.fullTimes.filter(entry => entry.route === route.id);
+  get('#fullTimes').replaceChildren(...Array.from({length:13},(_,index) => {
     const item = document.createElement('li');
-    item.textContent = name+' · '+formatFullTime(seconds);
+    const entry = times[index];
+    const time = document.createElement('strong');
+    const details = document.createElement('span');
+    time.textContent = formatFullTime(entry?.seconds ?? 0);
+    details.textContent = entry ? entry.name+' · '+route.label+' · '+entry.drone : '—';
+    item.append(time,details);
     return item;
   }));
 }
 const fullNameDialog = get('#fullNameDialog');
 let fullTimeToRecord;
-function recordFullFlight(seconds) {
-  fullTimeToRecord = seconds;
+function recordFullFlight(seconds,run) {
+  fullTimeToRecord = {seconds,route:run.id,drone:run.drone};
   fullNameDialog.returnValue = '';
   get('#fullName').value = progress.playerName;
   fullNameDialog.showModal();
   get('#fullName').focus();
 }
 fullNameDialog.addEventListener('close',() => {
-  const seconds = fullTimeToRecord;
+  const result = fullTimeToRecord;
   fullTimeToRecord = undefined;
-  if (fullNameDialog.returnValue !== 'record' || !seconds) return;
-  progress.fullTimes = rankFullTimes([...progress.fullTimes,{name:get('#fullName').value,seconds}]);
+  if (fullNameDialog.returnValue !== 'record' || !result) return;
+  progress.fullTimes = rankFullTimes([...progress.fullTimes,{...result,name:get('#fullName').value}]);
   saveProgress();
   showPage('full');
+  get('#fullTimesRoute').value = result.route;
+  renderFullTimes();
   get('#fullTimesDialog').showModal();
 });
 function leaveFlight() {
@@ -1592,7 +1641,7 @@ function generateFreeSector(wasWindy = false) {
     const [x,y] = pick(sector.gates);
     sector.cameras.push([x-44,y-34,.8,Math.random()<.72 ? 'red' : 'green']);
   }
-  sector.intro = 'Clear four checkpoints and exit east. Battery carries over. Crashes cost the current sector’s credit reward. Unlimited Jams have a short cooldown.';
+  sector.intro = 'Clear four checkpoints and exit east. Each recording box adds 2 seconds of battery. Crashes cost the current sector’s credit reward. Unlimited Jams have a short cooldown.';
   return sector;
 }
 function advanceFreeSector(previous) {
@@ -1683,7 +1732,7 @@ function revisitRoom(link,offset,eastbound) {
   landing = 0;
   resetRoomVisuals();
   terrain = paintTerrain();
-  if (fullRun) updateHudText('#raceLive','Leg '+(courseIndex+1)+' / '+fullRun.count+' · '+course.name);
+  if (fullRun) updateHudText('#raceLive','Leg '+(courseIndex-fullRun.start+1)+' / '+fullRun.count+' · '+course.name);
   else if (courseIndex === freeFlightIndex) updateHudText('#raceLive','Sector '+(freeSector+1)+' · '+course.name);
   else if (courseIndex === -1) updateHudText('#raceLive','Section '+(raceSection+1)+' / '+raceSectionCount+' · '+course.name);
 }
@@ -1810,7 +1859,32 @@ function drawPatrol(patrol) {
   ctx.stroke();
   ctx.translate(x,y);
   ctx.rotate(patrol.angle);
-  paintDrone(ctx,{name:'Sentinel',color,size:14,arms:10,rotor:5},elapsed*20);
+  // Armored side pods and a forward scanner distinguish security craft from the fleet.
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 2;
+  ctx.fillStyle = '#1b2432';
+  ctx.strokeStyle = color;
+  for (const side of [-1,1]) {
+    ctx.beginPath();
+    ctx.roundRect(side*12-5,-8,10,20,3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#8497a4';
+    ctx.fillRect(side*12-2,-4,4,9);
+    ctx.fillStyle = '#1b2432';
+  }
+  ctx.beginPath();
+  ctx.moveTo(0,-18);
+  ctx.lineTo(10,-6);
+  ctx.lineTo(7,13);
+  ctx.lineTo(-7,13);
+  ctx.lineTo(-10,-6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.fillRect(-5,-7,10,4);
+  ctx.fillRect(-2,5,4,4);
   ctx.restore();
   label(muted ? 'JAMMED' : patrol.pursuing ? 'PURSUIT' : 'SENTINEL',x,y-23,color,10);
 }
@@ -2513,7 +2587,7 @@ function paintDrone(ctx,frame,spin) {
   const custom = customDroneArt.get(index);
   if (custom?.complete && custom.naturalWidth) {
     ctx.save();
-    if (index === 4) ctx.rotate(-Math.PI/2);
+    if (index === 4 || index === 8) ctx.rotate(-Math.PI/2);
     ctx.drawImage(custom,-size/2,-size/2,size,size);
     ctx.restore();
     return;
@@ -2771,7 +2845,7 @@ function draw() {
   patrols.forEach(drawPatrol);
   const cell = chargeCells[courseIndex];
   if (cell && !cellCollected) drawBatteryPickup(...cell);
-  label(fullRun ? 'LEG '+(courseIndex+1)+'/'+fullRun.count : courseIndex === freeFlightIndex ? 'SECTOR '+(freeSector+1) : courseIndex === -1 ? 'RACE ' + (raceSection+1) + '/' + raceSectionCount : 'NODE ' + String(courseIndex+1).padStart(2,'0'),62,27,'#b6d9d5',15);
+  label(fullRun ? 'LEG '+(courseIndex-fullRun.start+1)+'/'+fullRun.count : courseIndex === freeFlightIndex ? 'SECTOR '+(freeSector+1) : courseIndex === -1 ? 'RACE ' + (raceSection+1) + '/' + raceSectionCount : 'NODE ' + String(courseIndex+1).padStart(2,'0'),62,27,'#b6d9d5',15);
   label(state === 'flying' ? '● LIVE' : '○ STANDBY',884,27,'#acd2ce',15);
   course.gates.forEach(([x,y], index) => {
     const active = index === gate;
@@ -3205,12 +3279,17 @@ function startFreeFlight(fly = false) {
 }
 get('#freeFly').addEventListener('click',() => startFreeFlight());
 get('#freeFlyNow').addEventListener('click',() => startFreeFlight(true));
-get('#fullFlyNow').addEventListener('click',() => startFullFlight(true));
+get('#fullFlyNow').addEventListener('click',() => startFullFlight(true,null));
 get('#endFlight').addEventListener('click',leaveFlight);
 get('#returnTitle').addEventListener('click',returnToTitle);
 get('#flightHangar').addEventListener('click',() => showPage('hangar'));
 get('#fullHangar').addEventListener('click',() => showPage('hangar'));
-get('#fullFly').addEventListener('click',() => startFullFlight());
+get('#fullFly').addEventListener('click',() => get('#fullWorkshop').showModal());
+get('#launchFullRoute').addEventListener('click',() => {
+  get('#fullWorkshop').close();
+  startFullFlight(false,get('#fullRoute').value);
+});
+get('#fullTimesRoute').addEventListener('change',renderFullTimes);
 get('#randomRaceRival').addEventListener('click',() => chooseRaceOpponent('random'));
 get('#raceRival').addEventListener('change',event => chooseRaceOpponent(event.target.value));
 get('#unequipDrone').addEventListener('click',() => equipFrame(0,false));

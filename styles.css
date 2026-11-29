@@ -1330,6 +1330,7 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) .layout{flex:1;m
 }
 #battleArena:not(:has(#battleRecap:not([hidden]))) #battleFriendly{grid-area:1/1}
 #battleArena:not(:has(#battleRecap:not([hidden]))) #battleOpposing{grid-area:1/2}
+#battleOpposing .battle-pilot:first-child{margin-inline-start:auto}
 .battle-pilot{
   grid-template-columns:clamp(28px,4vw,46px) minmax(0,1fr);gap:5px;padding:5px;
 }
@@ -1420,7 +1421,11 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) .layout{flex:1;m
 .race-rival-controls #randomRaceRival::after{display:none}
 .free-flight-cover{width:100%;max-height:clamp(110px,24dvh,225px);object-fit:cover;border:1px solid #4a697a;border-radius:8px}
 .pages [data-page=full]{--tab-accent:#afeab9}
-#fullTimes li{padding:7px;border-bottom:1px solid #50617a;font-variant-numeric:tabular-nums}
+#fullTimes{padding-inline-start:2em;margin-block:8px}
+#fullTimes li{padding:7px 3px;border-bottom:1px solid #50617a;font-variant-numeric:tabular-nums}
+#fullTimes li strong{display:inline-block;min-width:9ch;margin-inline-end:8px}
+#fullTimes li span{overflow-wrap:anywhere;font-size:.86rem}
+#fullWorkshop :is(button,select),#fullTimesRoute{min-height:44px}
 #fullName{min-height:44px;font-size:16px}
 .game-picker .pilot-faces button{
   display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;

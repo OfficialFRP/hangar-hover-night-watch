@@ -90,17 +90,21 @@ function flightAudio(speed, thrusting, braking, flying) {
   rotorAudio.throttle = audible && thrusting;
 }
 
-// Cinematic rock with sustained synth chords and recurring melodic figures.
+// The title and Story share a lead motif over different rhythm sections.
 let scoreTrack;
 const scoreThemes = {
-  menu:{bpm:116,roots:[41,37,44,39],kicks:[0,7,10],bass:[0,6,10],keys:[0,10],theme:[19,17,15,22],swing:.16},
-  story:{bpm:128,roots:[43,39,46,41],kicks:[0,6,10,15],bass:[0,7,10,14],keys:[0,7,13],theme:[15,19,24,22],swing:.12},
+  menu:{bpm:108,roots:[42,38,45,40],kicks:[0,7,10,14],bass:[0,5,10,13],lead:true,swing:.18},
+  story:{bpm:120,roots:[42,38,45,40],kicks:[0,6,10,15],bass:[0,6,10,14],lead:true,swing:.14},
   elimination:{bpm:148,roots:[40,40,38,43],kicks:[0,3,7,10,14],bass:[0,3,10,14],keys:[0,11],hook:[12,15,19,17],swing:.09},
   capture:{bpm:140,roots:[45,41,43,48],kicks:[0,6,9,14],bass:[0,6,9,13],keys:[0,6,12],hook:[19,22,19,24],swing:.13},
   free:{bpm:124,roots:[42,45,49,47],kicks:[0,6,10],bass:[0,6,11],keys:[0,9],theme:[19,26,24,17],swing:.18},
   full:{bpm:136,roots:[43,46,41,48],kicks:[0,5,8,14],bass:[0,5,9,13],keys:[0,6,11],hook:[19,15,22,26],swing:.17},
   race:{bpm:152,roots:[47,50,45,43],kicks:[0,3,6,10,13],bass:[0,6,10,13],keys:[0,7,12],hook:[19,24,22,15],swing:.10}
 };
+const mainPhrases = [
+  [[2,19,2],[6,22,2],[10,24,5]], [[3,24,3],[9,21,2],[13,19,2]],
+  [[2,19,2],[6,24,2],[10,26,5]], [[3,24,2],[7,23,2],[11,19,4]]
+];
 const scorePitch = midi => 440*2**((midi-69)/12);
 function setScoreMusic(enabled,mode = 'story',level = .22) {
   if (!rotorAudio) return;
@@ -223,7 +227,7 @@ function setScoreMusic(enabled,mode = 'story',level = .22) {
           {attack:kick ? .025 : .009,release:.14,end:hz});
         voice(beat,'triangle',hz*2,duration,.064,{attack:.016,release:.13,cutoff:380});
       }
-      if ((step%(driving || chorus ? 2 : 4) === 0 && (!turnaround || step < 10)) || (chorus && track.keys.includes(step))) {
+      if ((step%(driving || chorus && !track.lead ? 2 : 4) === 0 && (!turnaround || step < 10)) || (chorus && track.keys?.includes(step))) {
         const accent = step === 0 || step === 8 || (chorus && step === 12);
         const rootNote = root+(step >= 12 && !turnaround ? 7 : 0);
         const length = stepDuration*(accent ? 2.7 : .83);
@@ -239,6 +243,15 @@ function setScoreMusic(enabled,mode = 'story',level = .22) {
         const length = stepDuration*(step === 7 ? 1.75 : 1.28);
         voice(beat,'guitar',note,length,.084,{attack:.012,release:.09,cutoff:2850,detune:-4});
         voice(beat+stepDuration*.74,'pad',note,length,.036,{attack:.035,release:.11,cutoff:2100,detune:5});
+      } else if (track.lead) {
+        const hit = mainPhrases[bar%4].find(([at]) => at === step);
+        if (hit) {
+          const [,interval,length] = hit;
+          const note = scorePitch(root+interval);
+          voice(beat,'keys',note,stepDuration*length,.11,{attack:.014,release:.24,cutoff:chorus ? 3100 : 2250});
+          voice(beat+stepDuration*.7,'pad',note,stepDuration*length,.031,
+            {attack:.07,release:.26,cutoff:1550,detune:7});
+        }
       } else if (!driving && track.keys.includes(step)) {
         const note = scorePitch(root+track.theme[(bar+track.keys.indexOf(step))%track.theme.length]);
         voice(beat,'keys',note,stepDuration*3.4,.064,{attack:.019,release:.20,cutoff:2300});

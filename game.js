@@ -334,6 +334,13 @@ const omegaArt = new Image();
 omegaArt.src = 'assets/omega-xlr.webp';
 const onyxArt = new Image();
 onyxArt.src = 'assets/onyx-m15.webp?v=3';
+const customDroneArt = new Map([
+  [4,'vector-b9'],[8,'ember-e6'],[9,'harbor-h8'],[11,'cirrus-c9']
+].map(([index,file]) => {
+  const image = new Image();
+  image.src = 'assets/'+file+'.webp';
+  return [index,image];
+}));
 const clubAtlas = new Image();
 clubAtlas.src = 'assets/club-drones.webp';
 const storyAtlas = new Image();
@@ -587,6 +594,13 @@ const caseIntros = {
   24: {title:'Case 03 · The Orison',location:'Aboard the rescue launch alongside the Orison',
     src:'assets/case-03-the-orison.webp',alt:'The freighter Orison towers over the rescue launch in rough water before dawn.'}
 };
+const caseFour = {
+  title:'Case 04 · No Entry',
+  location:'Under construction',
+  src:'assets/case-04-no-entry.webp',
+  alt:'Safety cones and yellow caution tape block a basement corridor with signs reading No Entry, No Drone Zone, Restricted Area, and Under Construction.'
+};
+let caseFourOpen = false;
 let storyLines = [];
 let lineIndex = 0;
 let sceneTitle;
@@ -661,17 +675,19 @@ function selectStoryMission(index) {
 }
 function renderStory() {
   const entry = storyBoard?.entries[storyBoard.position];
-  const lines = entry?.lines || storyLines;
-  const slide = entry?.line ?? lineIndex;
-  const title = entry?.title || sceneTitle;
+  const preview = caseFourOpen && !entry;
+  const lines = entry?.lines || (preview ? caseIntroScene(caseFour) : storyLines);
+  const slide = entry?.line ?? (preview ? 0 : lineIndex);
+  const title = entry?.title || (preview ? caseFour.title : sceneTitle);
   const [speaker,dialogue,link,illustration] = lines[slide];
   get('#page-story').classList.toggle('story-board-open',Boolean(entry));
   get('#storyTitle').textContent = title;
   get('#openStoryBoard').setAttribute('aria-pressed',Boolean(entry));
   get('#storyBoardNav').hidden = !entry;
-  get('#storyCampaignNav').hidden = Boolean(entry);
-  get('.story-mission-picker').hidden = Boolean(entry);
-  get('#restartStory').hidden = Boolean(entry);
+  get('#storyCampaignNav').hidden = Boolean(entry) || preview;
+  get('.story-mission-picker').hidden = Boolean(entry) || preview;
+  get('#restartStory').hidden = Boolean(entry) || preview;
+  get('#caseFour').setAttribute('aria-pressed',String(preview));
   get('#boardPrevious').hidden = get('#boardNext').hidden = !entry;
   if (entry) {
     get('#boardPrevious').disabled = storyBoard.position === 0;
@@ -686,7 +702,7 @@ function renderStory() {
     storyLines === campaignReveals[24].lines ? 1 : Math.min(2,Math.floor(position/12));
   storyCases.forEach(([selector,first],index) => {
     const button = get(selector);
-    button.setAttribute('aria-pressed',String(!entry && index === shownCase));
+    button.setAttribute('aria-pressed',String(!entry && !preview && index === shownCase));
     button.disabled = !hasKingAccess() && (progress.campaignNext || 0) < first;
   });
   const picker = get('#storyMission');
@@ -704,6 +720,7 @@ function renderStory() {
   scene.classList.toggle('credits-scene',!speaker && !illustration);
   scene.classList.toggle('team-scene',Boolean(illustration && !speaker));
   scene.classList.toggle('case-intro',Boolean(illustration?.caseIntro));
+  scene.classList.toggle('case-teaser',preview);
   if (speaker) {
     const [name,role,portrait] = crew[speaker];
     const variant = speaker === 'rook' && title.includes('Sable’s Signature') ? 7 : portrait;
@@ -737,6 +754,7 @@ function renderStory() {
   get('#storyNext').textContent = lineIndex < storyLines.length-1 ? 'Continue' : lastLineAction;
 }
 function presentScene(title,lines,label,callback,slide = 0) {
+  caseFourOpen = false;
   storyBoard = null;
   sceneTitle = title;
   storyLines = lines;
@@ -769,6 +787,7 @@ function presentCampaignReveal(index,slide = 0) {
   },slide);
 }
 function resumeCampaign() {
+  caseFourOpen = false;
   const index = campaignPosition();
   if (campaignReveals[index] && (index === courses.length || progress.campaignRevealed !== index)) {
     presentCampaignReveal(index);
@@ -2408,6 +2427,11 @@ function spinSprite(ctx,index,spin,size) {
 function paintDrone(ctx,frame,spin) {
   const index = fleet.indexOf(frame);
   const size = frame.size*2.25;
+  const custom = customDroneArt.get(index);
+  if (custom?.complete && custom.naturalWidth) {
+    ctx.drawImage(custom,-size/2,-size/2,size,size);
+    return;
+  }
   if (frame.omega) {
     if (paintOmega(ctx,spin)) return;
   } else if (index >= 0 && spinSprite(ctx,index,spin,size)) return;
@@ -2801,10 +2825,10 @@ window.addEventListener('keydown',event => {
     currentPage === 'race' ? get('#raceFly') : currentPage === 'free' ? get('#freeFly') :
     currentPage === 'flight' && state !== 'flying' && !overlay.hidden ? action :
     currentPage === 'battle' && !get('#battleRoundOverlay').hidden ? get('#battleNextRound') : null;
-  if (!next) return;
+  if (!next || next.closest('[hidden]')) return;
   const focusedButton = event.target?.closest?.('button');
   if (focusedButton && focusedButton !== next &&
-      focusedButton.closest('.pager, .story-slide-panel, .brief-actions, .battle-result-card')) return;
+      focusedButton.closest('.case-picker, .pager, .story-slide-panel, .brief-actions, .battle-result-card')) return;
   event.preventDefault();
   if (!event.repeat && !next.disabled) {
     advancingWithSpace = true;
@@ -3123,6 +3147,7 @@ get('#storyMission').addEventListener('change',event => selectStoryMission(Numbe
 storyCases.forEach(([selector,first],index) => {
   get(selector).addEventListener('click',() => {
     if (!hasKingAccess() && (progress.campaignNext || 0) < first) return;
+    caseFourOpen = false;
     if (storyBoard) closeStoryBoard();
     const position = campaignPosition();
     const last = storyCases[index+1]?.[1] ?? courses.length+1;
@@ -3133,6 +3158,11 @@ storyCases.forEach(([selector,first],index) => {
       startBriefing(first);
     } else resumeCampaign();
   });
+});
+get('#caseFour').addEventListener('click',() => {
+  if (storyBoard) closeStoryBoard();
+  caseFourOpen = true;
+  renderStory();
 });
 get('#restartStory').addEventListener('click',() => selectStoryMission(0));
 get('#prevMission').addEventListener('click',() => {missionPage--; renderMissionPage();});
@@ -3350,7 +3380,7 @@ sensitivity.addEventListener('input',() => {
 });
 
 function renderCharacterFiles() {
-  get('#characterFiles').replaceChildren(...Object.entries(crew).map(([key,[name,role,portrait]]) => {
+  get('#characterFiles').replaceChildren(...Object.entries(crew).map(([key,[name,role,portrait,age]]) => {
     const card = document.createElement('button');
     card.addEventListener('click',() => showCharacterProfile(key));
     const image = document.createElement('img');
@@ -3363,7 +3393,7 @@ function renderCharacterFiles() {
     heading.textContent = name;
     const position = document.createElement('span');
     position.className = 'character-role';
-    position.textContent = role;
+    position.textContent = role + ' · Age ' + age;
     const bio = document.createElement('span');
     const unlocked = unlockedPilots().includes(key);
     card.disabled = !unlocked;
@@ -3376,6 +3406,22 @@ function renderCharacterFiles() {
 }
 let profileCharacter;
 const profileDialog = get('#characterProfile');
+const profileViewport = get('#profileViewport');
+let profileZoom = 100;
+function setProfileZoom(value) {
+  const previousZoom = profileZoom;
+  const centerY = (profileViewport.scrollTop + profileViewport.clientHeight/2) / (previousZoom/100);
+  const centerX = (profileViewport.scrollLeft + profileViewport.clientWidth/2) / (previousZoom/100);
+  profileZoom = clamp(value,100,250);
+  profileViewport.style.setProperty('--profile-zoom',profileZoom/100);
+  profileViewport.scrollTo(centerX*profileZoom/100-profileViewport.clientWidth/2,
+    centerY*profileZoom/100-profileViewport.clientHeight/2);
+  get('#profileZoomLevel').value = profileZoom+'%';
+  get('#profileZoomOut').disabled = profileZoom === 100;
+  get('#profileZoomIn').disabled = profileZoom === 250;
+}
+get('#profileZoomOut').addEventListener('click',() => setProfileZoom(profileZoom-25));
+get('#profileZoomIn').addEventListener('click',() => setProfileZoom(profileZoom+25));
 function profileCharacters() {
   const unlocked = unlockedPilots();
   return Object.keys(crew).filter(key => unlocked.includes(key));
@@ -3385,14 +3431,15 @@ function showCharacterProfile(key) {
   if (!characters.includes(key)) return;
   profileCharacter = key;
   get('#profilePrevious').disabled = get('#profileNext').disabled = characters.length < 2;
-  const [name,role,portrait] = crew[key];
+  const [name,role,portrait,age] = crew[key];
   const art = get('#profileArt');
   art.src = 'assets/crew-full-' + portrait + '.webp';
   art.alt = 'Full-body illustration of ' + name;
   get('#profileName').textContent = name;
-  get('#profileRole').textContent = role;
+  get('#profileRole').textContent = role + ' · Age ' + age;
   get('#profileBio').textContent = crewBios[key];
   if (!profileDialog.open) profileDialog.showModal();
+  setProfileZoom(100);
 }
 function cycleCharacterProfile(direction) {
   if (!profileDialog.open) return;
@@ -3406,6 +3453,7 @@ get('#profilePrevious').addEventListener('click',() => cycleCharacterProfile(-1)
 get('#profileNext').addEventListener('click',() => cycleCharacterProfile(1));
 profileDialog.addEventListener('keydown',event => {
   if (event.altKey || event.ctrlKey || event.metaKey || !['ArrowLeft','ArrowRight'].includes(event.key)) return;
+  if (event.target === profileViewport && profileZoom > 100) return;
   event.preventDefault();
   cycleCharacterProfile(event.key === 'ArrowLeft' ? -1 : 1);
 });
@@ -3416,8 +3464,8 @@ function preloadMedia() {
     index < 8 ? ['crew-'+index,'crew-expression-'+index] : ['crew-'+index]))];
   const sceneArt = Object.values(campaignReveals).flatMap(({lines}) =>
     lines.flatMap(([, , ,illustration]) => illustration ? [illustration.src] : []));
-  const art = ['assets/night-watch-crew-reyes-kade-voss.webp',...portraits.map(name => 'assets/'+name+'.webp'),...sceneArt,...Object.values(caseIntros).map(({src}) => src)];
-  const atlases = [atlas,quayAtlas,omegaArt,onyxArt,clubAtlas,storyAtlas,fleetArt,equipmentAtlas,factoryAtlas,workcellAtlas,shipAtlas,shipMachineryAtlas,verticalShipAtlas];
+  const art = ['assets/night-watch-crew-cipher-gray.webp',...portraits.map(name => 'assets/'+name+'.webp'),...sceneArt,...Object.values(caseIntros).map(({src}) => src),caseFour.src];
+  const atlases = [...customDroneArt.values(),atlas,quayAtlas,omegaArt,onyxArt,clubAtlas,storyAtlas,fleetArt,equipmentAtlas,factoryAtlas,workcellAtlas,shipAtlas,shipMachineryAtlas,verticalShipAtlas];
   const media = [
     ...atlases.map(image => () => image.decode()),
     ...art.map(url => () => {
@@ -3459,7 +3507,7 @@ function preloadMedia() {
     status.textContent = unavailable ? 'Ready to play · some media may load on demand' : 'Art and audio ready';
   });
 }
-for (const artwork of [quayAtlas,omegaArt,onyxArt,clubAtlas,storyAtlas,fleetArt]) {
+for (const artwork of [...customDroneArt.values(),quayAtlas,omegaArt,onyxArt,clubAtlas,storyAtlas,fleetArt]) {
   artwork.addEventListener('load',() => {
     flightNeedsRender = true;
     if (currentPage === 'hangar') renderLoadout();

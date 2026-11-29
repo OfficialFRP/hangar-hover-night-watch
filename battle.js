@@ -880,7 +880,8 @@ function drawBattleShot(surface,shot) {
 }
 const battleOutlines = new Map();
 function drawBattleOutline(surface,frame,color) {
-  const key = frame.name+color;
+  const art = customDroneArt.get(fleet.indexOf(frame));
+  const key = frame.name+color+(art?.complete && art.naturalWidth ? ':custom' : '');
   let outline = battleOutlines.get(key);
   if (!outline) {
     outline = document.createElement('canvas');

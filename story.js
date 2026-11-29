@@ -1,17 +1,17 @@
 // Fictional campaign. Practice flights remain available in the mission list.
 const crew = {
-  rook: ['Mara “Rook” Vale','Drone pilot',0],
-  cipher: ['Jun “Cipher” Sato','Signals specialist',1],
-  patch: ['Rafael “Patch” Reyes','Drone technician',2],
-  director: ['Elena Voss','Investigation lead',3],
-  sable: ['Adrian Sable','Freight company director',4],
-  iman: ['Iman Cruz','Warehouse dispatcher',5],
-  reed: ['Special Agent Simone Reed','FBI',6],
-  morrow: ['Lucian Morrow','North Quay logistics chairman',8],
-  kade: ['Nico “Wake” Kade','Tug mechanic and drone pilot',9],
-  vey: ['Dorian Vey','International freight magnate',10],
-  leena: ['Commander Leena Sato','Maritime rescue coordinator',11],
-  mateo: ['Mateo Reyes','Freighter deckhand and witness',12]
+  rook: ['Mara “Rook” Vale','Drone pilot',0,27],
+  cipher: ['Jun “Cipher” Sato','Signals specialist',1,42],
+  patch: ['Rafael “Patch” Reyes','Drone technician',2,38],
+  director: ['Elena Voss','Investigation lead',3,40],
+  sable: ['Adrian Sable','Freight company director',4,44],
+  iman: ['Iman Cruz','Warehouse dispatcher',5,22],
+  reed: ['Special Agent Simone Reed','FBI',6,33],
+  morrow: ['Lucian Morrow','North Quay logistics chairman',8,54],
+  kade: ['Nico “Wake” Kade','Tug mechanic and drone pilot',9,26],
+  vey: ['Dorian Vey','International freight magnate',10,55],
+  leena: ['Commander Leena Sato','Maritime rescue coordinator',11,28],
+  mateo: ['Mateo Reyes','Freighter deckhand and witness',12,29]
 };
 const crewBios = {
   rook: 'Mara Vale pilots the covert drones that give the Night Watch team eyes on the ground. From the Sable Freight workshop to the decks of the Orison, she threads tight routes, records evidence, and scouts safe passages for the people moving in behind her.',

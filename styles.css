@@ -1728,8 +1728,3 @@ button:focus-visible,select:focus-visible,summary:focus-visible{
   #profileViewport{--profile-height:44dvh}
   #page-upgrades .upgrade-cover{max-height:68px}
 }
-
-#page-characters .cast-cover{display:block;height:auto;max-height:min(32dvh,300px);object-fit:contain;background:#101929;margin-bottom:6px}
-@media(max-width:650px),(pointer:coarse) and (max-height:560px){
-  #page-characters .cast-cover{max-height:min(25dvh,185px)}
-}

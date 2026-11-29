@@ -224,10 +224,17 @@ function unlockedPilots() {
 function assignPilotFrames() {
   const keys = Object.keys(pilotUnlocks);
   const saved = keys.map(key => progress.pilotFrames?.[key]);
-  if (new Set(saved).size === keys.length && saved.every(index => Number.isInteger(index) && fleet[index] && !fleet[index].omega)) return false;
-  const available = fleet.flatMap((frame,index) => frame.omega ? [] : [index]);
-  progress.pilotFrames = Object.fromEntries(keys.map(key =>
-    [key,available.splice(Math.floor(Math.random()*available.length),1)[0]]));
+  const valid = new Set(saved).size === keys.length &&
+    saved.every(index => Number.isInteger(index) && fleet[index] && !fleet[index].omega);
+  if (valid && progress.rafaelLucianFramesSwapped) return false;
+  if (!valid) {
+    const available = fleet.flatMap((frame,index) => frame.omega ? [] : [index]);
+    progress.pilotFrames = Object.fromEntries(keys.map(key =>
+      [key,available.splice(Math.floor(Math.random()*available.length),1)[0]]));
+  }
+  const frames = progress.pilotFrames;
+  [frames.patch,frames.morrow] = [frames.morrow,frames.patch];
+  progress.rafaelLucianFramesSwapped = true;
   return true;
 }
 function assignRaceTuning() {
@@ -267,7 +274,7 @@ function renderPilotFaces(container,select,keys,onChoose,decorate) {
       const portrait = document.createElement('img');
       portrait.alt = '';
       portrait.loading = 'lazy';
-      racePortrait(portrait,key);
+      racePortrait(portrait,key,true);
       button.append(portrait);
       name.textContent = crew[key][0];
     }
@@ -814,8 +821,8 @@ function selectRace(force = false) {
     saveProgress();
   }
   applyRivalTuning(race);
-  const [name,role,portrait] = crew[race.rival];
-  get('#racePortrait').src = 'assets/crew-' + (portrait < 8 ? 'expression-' : '') + portrait + '.webp';
+  const [name,role] = crew[race.rival];
+  racePortrait(get('#racePortrait'),race.rival);
   get('#racePortrait').alt = name;
   get('#raceSpeaker').textContent = name + ' · ' + role;
   get('#raceQuote').textContent = '“' + raceLine(0) + '”';
@@ -991,7 +998,7 @@ function renderStory() {
   if (speaker) {
     const [name,role,portrait] = crew[speaker];
     const variant = speaker === 'rook' && title.includes('Sable’s Signature') ? 7 : portrait;
-    image.src = illustration?.src || 'assets/crew-' + (lines.length > 1 && variant < 8 ? 'expression-' : '') + variant + '.webp';
+    image.src = illustration?.src || crewPortraitUrl('crew-' + (lines.length > 1 && variant < 8 ? 'expression-' : '') + variant);
     image.alt = illustration?.alt || name + ', ' + role;
     get('#speaker').textContent = name + ' · ' + role;
   } else {
@@ -1330,9 +1337,15 @@ function menu(title, message, label, callback) {
   overlay.hidden = false;
   flightNeedsRender = true;
 }
-function racePortrait(image,key) {
+function crewPortraitUrl(name) {
+  const updated = /^crew-(?:expression-)?[123]$|^crew-(?:full-)?12$/.test(name);
+  return 'assets/' + name + '.webp' + (updated ? '?v=2' : '');
+}
+function racePortrait(image,key,thumbnail = false) {
   const [, ,portrait] = crew[key];
-  image.src = 'assets/crew-' + (portrait < 8 ? 'expression-' : '') + portrait + '.webp';
+  const name = 'crew-' + (portrait < 8 ? 'expression-' : '') + portrait;
+  image.src = thumbnail ? 'assets/roster-' + portrait + '.webp' : crewPortraitUrl(name);
+  image.decoding = 'async';
 }
 function drawRaceLoadout() {
   const preview = get('#playerRacerDrone');
@@ -3754,7 +3767,7 @@ function renderCharacterFiles() {
     const card = document.createElement('button');
     card.addEventListener('click',() => showCharacterProfile(key));
     const image = document.createElement('img');
-    image.src = 'assets/crew-' + portrait + '.webp';
+    image.src = crewPortraitUrl('crew-' + portrait);
     image.alt = '';
     image.loading = 'lazy';
     image.width = image.height = 88;
@@ -3806,7 +3819,7 @@ function showCharacterProfile(key) {
   get('#profilePrevious').disabled = get('#profileNext').disabled = characters.length < 2;
   const [name,role,portrait,age] = crew[key];
   const art = get('#profileArt');
-  art.src = 'assets/crew-full-' + portrait + '.webp';
+  art.src = crewPortraitUrl('crew-full-' + portrait);
   art.alt = 'Full-body illustration of ' + name;
   get('#profileName').textContent = name;
   get('#profileRole').textContent = role + ' · Age ' + age;
@@ -3887,11 +3900,9 @@ profileDialog.addEventListener('keydown',event => {
 renderCharacterFiles();
 
 function preloadMedia() {
-  const portraits = ['crew-expression-7', ...new Set(Object.values(crew).flatMap(([, ,index]) =>
-    index < 8 ? ['crew-'+index,'crew-expression-'+index] : ['crew-'+index]))];
   const sceneArt = Object.values(campaignReveals).flatMap(({lines}) =>
     lines.flatMap(([, , ,illustration]) => illustration ? [illustration.src] : []));
-  const art = ['assets/night-watch-crew-rafael-raised.webp',...portraits.map(name => 'assets/'+name+'.webp'),...sceneArt,...Object.values(caseIntros).map(({src}) => src),caseFour.src];
+  const art = ['assets/night-watch-crew-rafael-raised.webp',...sceneArt,...Object.values(caseIntros).map(({src}) => src),caseFour.src];
   const atlases = [sentinelArt,...customDroneArt.values(),atlas,quayAtlas,omegaArt,onyxArt,clubAtlas,storyAtlas,fleetArt,equipmentAtlas,factoryAtlas,workcellAtlas,shipAtlas,shipMachineryAtlas,verticalShipAtlas];
   const media = [
     ...atlases.map(image => () => image.decode()),

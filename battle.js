@@ -136,7 +136,7 @@ function renderBattleTeamPicker(list,trigger,statsCard,title,choices,otherChoice
     const portrait = document.createElement('img');
     portrait.alt = '';
     portrait.loading = 'lazy';
-    racePortrait(portrait,key);
+    racePortrait(portrait,key,true);
     const caption = document.createElement('span');
     caption.textContent = crew[key][0];
     const drone = document.createElement('small');

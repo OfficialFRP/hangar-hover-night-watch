@@ -3767,7 +3767,7 @@ function renderCharacterFiles() {
     const card = document.createElement('button');
     card.addEventListener('click',() => showCharacterProfile(key));
     const image = document.createElement('img');
-    image.src = crewPortraitUrl('crew-' + portrait);
+    image.src = key === 'rook' ? 'assets/rook-cast.webp' : crewPortraitUrl('crew-' + portrait);
     image.alt = '';
     image.loading = 'lazy';
     image.width = image.height = 88;

@@ -1304,7 +1304,7 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])){
   padding-bottom:max(4px,env(safe-area-inset-bottom));
 }
 main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) .layout{flex:1;min-height:0}
-#page-battle:has(#battleArena:not([hidden])){height:100%;min-height:0}
+#page-battle:has(#battleArena:not([hidden])){width:100%;max-width:none;height:100%;min-height:0}
 #battleArena:not(:has(#battleRecap:not([hidden]))){
   height:100%;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);
   grid-template-rows:auto minmax(0,1fr) auto;gap:5px;

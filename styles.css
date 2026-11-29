@@ -481,7 +481,11 @@ body::before{
   inset:0;
   z-index:-1;
   background:linear-gradient(90deg,#100d2040,#13112722 55%,#120f2417),
-    url(assets/night-watch-crew-rafael.webp) center top / cover no-repeat;
+    url(assets/night-watch-crew-rafael-raised.webp) center top / cover no-repeat;
+}
+main header .kicker{
+  width:fit-content;padding:3px 6px;border-radius:4px;background:#100d20;
+  color:#ffc3e9;
 }
 .launch-screen{
   min-height:100dvh;
@@ -1152,7 +1156,7 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])){max-width:1640px
 }
 .pilot-faces button[aria-pressed=true]{background:#a5fae6;color:#13263a;border-color:#a5fae6}
 .pilot-faces button:first-child span{grid-column:1/-1;text-align:center}
-.pilot-faces img,#battleAllyList img{width:32px;height:32px;object-fit:cover;border-radius:4px}
+.pilot-faces img{width:32px;height:32px;object-fit:cover;border-radius:4px}
 .pilot-faces span{font-size:11px;line-height:1.2}
 #battleAllyList label{min-width:0;overflow-wrap:anywhere}
 @media(max-width:650px){
@@ -1420,6 +1424,7 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])) .layout{flex:1;m
 .race-rival-controls button{width:auto;flex:1}
 .race-rival-controls #randomRaceRival::after{display:none}
 .mode-cover{width:100%;max-height:clamp(110px,24dvh,225px);object-fit:cover;border:1px solid #4a697a;border-radius:8px}
+#page-full .mode-cover{object-position:center 78%}
 .pages [data-page=full]{--tab-accent:#afeab9}
 #fullTimes{padding-inline-start:2em;margin-block:8px}
 #fullTimes li{padding:7px 3px;border-bottom:1px solid #50617a;font-variant-numeric:tabular-nums}
@@ -1692,4 +1697,19 @@ button:focus-visible,select:focus-visible,summary:focus-visible{
   .game-picker .portrait-roster{grid-template-columns:repeat(6,minmax(0,1fr))}
   .game-picker .portrait-roster img{width:min(100%,44px)}
   .battle-selection-preview label{flex:0 1 auto}
+}
+
+@media(max-width:650px),(pointer:coarse) and (max-height:560px){
+  #page-full .mode-cover{display:block;aspect-ratio:3/1;height:auto;object-position:center 82%}
+  #page-full :is(.flight-launch-options button,#fullTimesButton,#fullHangar){
+    min-height:44px;touch-action:manipulation;
+  }
+  #page-full .flight-launch-options{flex-wrap:wrap}
+  .portrait-roster .battle-pick-card label{min-width:0}
+}
+@media(max-width:420px){
+  #page-full .flight-launch-options button{flex:1 1 120px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  #page-full .mode-cover{max-height:clamp(90px,27dvh,118px)}
 }

@@ -3822,7 +3822,7 @@ function preloadMedia() {
     index < 8 ? ['crew-'+index,'crew-expression-'+index] : ['crew-'+index]))];
   const sceneArt = Object.values(campaignReveals).flatMap(({lines}) =>
     lines.flatMap(([, , ,illustration]) => illustration ? [illustration.src] : []));
-  const art = ['assets/night-watch-crew-rafael.webp',...portraits.map(name => 'assets/'+name+'.webp'),...sceneArt,...Object.values(caseIntros).map(({src}) => src),caseFour.src];
+  const art = ['assets/night-watch-crew-rafael-raised.webp',...portraits.map(name => 'assets/'+name+'.webp'),...sceneArt,...Object.values(caseIntros).map(({src}) => src),caseFour.src];
   const atlases = [sentinelArt,...customDroneArt.values(),atlas,quayAtlas,omegaArt,onyxArt,clubAtlas,storyAtlas,fleetArt,equipmentAtlas,factoryAtlas,workcellAtlas,shipAtlas,shipMachineryAtlas,verticalShipAtlas];
   const media = [
     ...atlases.map(image => () => image.decode()),

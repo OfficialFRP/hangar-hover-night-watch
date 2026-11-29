@@ -244,6 +244,10 @@ function renderPilotFaces(container,select,keys,onChoose,decorate) {
     const button = document.createElement('button');
     button.type = 'button';
     const name = document.createElement('span');
+    if (select.disabledKey === key) {
+      button.disabled = true;
+      button.title = 'Your current pilot';
+    }
     if (key === 'equipped') {
       name.textContent = 'Equipped';
     } else if (key === 'owned-'+omegaFrameIndex) {
@@ -433,9 +437,10 @@ const hangarOrder = fleet.map((frame,index) => ({frame,index})).sort((a,b) =>
 get('#fleet').append(...hangarOrder.map(({index}) => {
   const row = document.createElement('div');
   row.className = 'hangar-frame-card';
-  const details = createStatsButton(fleet[index].name,get('#hangarDroneCard'));
-  row.append(frameButtons[index],details);
-  bindDroneStats(row,frameButtons[index],details,get('#hangarDroneCard'),index);
+  row.append(frameButtons[index]);
+  row.tabIndex = 0;
+  row.setAttribute('aria-label',fleet[index].name+' preview');
+  bindDroneStats(row,row,null,get('#hangarDroneCard'),index);
   return row;
 }));
 let hangarPreview = null;
@@ -553,47 +558,32 @@ function validRaceSections(saved) {
 function raceOpponents(pilot) {
   return Object.keys(crew).filter(key => key !== pilot);
 }
-function renderRaceRivals(opponents) {
-  const select = get('#raceRival');
-  select.replaceChildren(new Option('Random opponent','random'),
-    ...opponents.map(key => new Option(crew[key][0],key)));
-  select.value = opponents.includes(progress.raceOpponent) ? progress.raceOpponent : race?.rival ?? 'random';
-  renderRivalCandidate();
-}
-function renderRivalCandidate() {
-  const select = get('#raceRival');
-  const faces = get('#raceRivalFaces');
+let rivalRosterPage = 0;
+function renderRaceRivals() {
+  const size = Number(get('#rivalPageSize').value);
+  const roster = Object.keys(crew);
+  const pages = Math.ceil(roster.length/size);
+  rivalRosterPage = (rivalRosterPage+pages)%pages;
+  const picker = {value:progress.raceOpponent,disabledKey:arcadeLoadout(-1).pilot};
+  const visible = roster.slice(rivalRosterPage*size,(rivalRosterPage+1)*size);
   closeDroneStats(get('#rivalDroneCard'));
-  if (select.value === 'random') {
-    const choose = document.createElement('button');
-    choose.type = 'button';
-    choose.textContent = 'Choose random opponent';
-    choose.addEventListener('click',() => {
-      chooseRaceOpponent('random');
-      get('#raceRivalDialog').close();
-    });
-    faces.replaceChildren(choose);
-  } else {
-    renderPilotFaces(faces,select,[select.value],() => chooseRaceOpponent(select.value),
-      (button,name,key) => rivalDroneOption(button,name,key,get('#rivalDroneCard')));
-  }
+  renderPilotFaces(get('#raceRivalFaces'),picker,visible,() => chooseRaceOpponent(picker.value),
+    (button,name,key) => rivalDroneOption(button,name,key,get('#rivalDroneCard')));
+  get('#rivalPrevious').hidden = get('#rivalNext').hidden = get('#rivalRosterPage').hidden = pages === 1;
+  get('#rivalPrevious').disabled = get('#rivalNext').disabled = pages === 1;
+  get('#rivalRosterPage').textContent = (rivalRosterPage+1)+' / '+pages;
 }
-function cycleRival(direction) {
-  const select = get('#raceRival');
-  if (select.options.length < 2) return;
-  const count = select.options.length-1;
-  const current = select.selectedIndex-1;
-  select.selectedIndex = current < 0 ? (direction > 0 ? 1 : count) : (current+direction+count)%count+1;
-  renderRivalCandidate();
+function cycleRivalPage(direction) {
+  if (get('#rivalPageSize').value === '12') return;
+  rivalRosterPage += direction;
+  renderRaceRivals();
 }
-get('#rivalPrevious').addEventListener('click',() => cycleRival(-1));
-get('#rivalNext').addEventListener('click',() => cycleRival(1));
-get('#raceRival').addEventListener('change',renderRivalCandidate);
-get('#raceRivalDialog').addEventListener('keydown',event => {
-  if (event.defaultPrevented || event.target.closest('select, .drone-stat-card') ||
-      !['ArrowLeft','ArrowRight'].includes(event.key)) return;
-  event.preventDefault();
-  cycleRival(event.key === 'ArrowRight' ? 1 : -1);
+get('#rivalPrevious').addEventListener('click',() => cycleRivalPage(-1));
+get('#rivalNext').addEventListener('click',() => cycleRivalPage(1));
+get('#rivalPageSize').addEventListener('change',() => {rivalRosterPage = 0; renderRaceRivals();});
+get('#pickRandomRival').addEventListener('click',() => {
+  chooseRaceOpponent('random');
+  get('#raceRivalDialog').close();
 });
 const droneStatCards = [...document.querySelectorAll('.drone-stat-card')];
 function closeDroneStats(card,restoreFocus = false) {
@@ -602,7 +592,11 @@ function closeDroneStats(card,restoreFocus = false) {
   card.statTrigger = null;
   card.classList.remove('pinned');
   if (card.matches(':popover-open')) card.hidePopover();
-  if (restoreFocus) trigger?.focus();
+  if (restoreFocus && trigger) {
+    card.restoringFocus = true;
+    trigger.focus();
+    card.restoringFocus = false;
+  }
 }
 function createStatsButton(label,card) {
   const button = document.createElement('button');
@@ -627,7 +621,7 @@ function rivalDroneOption(button,name,key,card) {
   bindDroneStats(button,button,details,card,index,key);
   return row;
 }
-function renderDroneStatBars(card,index,tiers,racing) {
+function renderDroneStatBars(card,index,tiers,racing,battleMode) {
   const frame = fleet[index];
   const stats = droneStats(index,tiers);
   const battery = racing ? 64+stats.battery : flightStats(index).seconds;
@@ -635,6 +629,19 @@ function renderDroneStatBars(card,index,tiers,racing) {
     ['Thrust',stats.thrust,1000,''],['Braking',stats.brake,frame.omega ? 100 : 40,''],
     ['Landing speed',stats.landingSpeed,75,''],['Wind resistance',100*(1-Math.min(frame.windResponse,1)),100,'%'],
     ['Signal resistance',100*Math.max(0,1-frame.exposure),100,'%']];
+  if (battleMode) {
+    const modules = battleMode === 'player' ? progress.battleLevels[index] : [0,0,0];
+    const omega = frame.omega ? progress.omega : null;
+    rows.splice(0,rows.length,
+      ['Hull',omega?.hull ?? battleHullCapacity,omega ? 1120 : defenderHullCapacity,''],
+      ['Movement speed',battleMode !== 'player' ? 94 : omega ? 24+omega.thrust*.217 : 144+(frame.thrust-395)*.16,250,''],
+      ['Pulse damage',omega?.pulse ?? 13+modules[0]*2,omega ? 100 : 23,omega ? '%' : ''],
+      ['Charged damage',omega?.pulse ?? 31+modules[0]*5,omega ? 100 : 56,omega ? '%' : ''],
+      ['Scatter per pellet',omega?.scatter ?? 7+modules[1]*2,omega ? 100 : 17,omega ? '%' : ''],
+      ['Pulse recharge',pulseRecharge.pulse,.57,' s'],
+      ['Charged recharge',pulseRecharge.powered,.57,' s'],
+      ['Shield recharge',omega?.shield ?? 4.9-modules[2]*.32,5,' s']);
+  }
   card.querySelector('.drone-stat-bars').replaceChildren(...rows.map(([name,value,max,unit]) => {
     const row = document.createElement('div');
     const label = document.createElement('span');
@@ -645,20 +652,20 @@ function renderDroneStatBars(card,index,tiers,racing) {
     meter.max = max;
     meter.value = value;
     meter.setAttribute('aria-label',name);
-    number.textContent = Number(value.toFixed(1))+unit;
+    number.textContent = Number(value.toFixed(2))+unit;
     row.append(label,number,meter);
     return row;
   }));
 }
-function bindDroneStats(hover,button,details,card,index,pilot) {
+function bindDroneStats(hover,button,details,card,index,pilot,battleMode) {
   const show = (anchor,pin = false) => {
     for (const open of droneStatCards) closeDroneStats(open);
-    card.statTrigger = pin ? details : null;
+    card.statTrigger = pin ? (details ?? button) : null;
     card.classList.toggle('pinned',pin);
-    details.setAttribute('aria-expanded',String(pin));
+    details?.setAttribute('aria-expanded',String(pin));
     const frame = fleet[index];
     card.querySelector('strong').textContent = frame.name;
-    const update = () => renderDroneStatBars(card,index,pilot ? raceTiers(pilot) : progress.activeLevels[index],Boolean(pilot));
+    const update = () => renderDroneStatBars(card,index,pilot ? raceTiers(pilot) : progress.activeLevels[index],Boolean(pilot),battleMode);
     update();
     const tuning = card.querySelector('fieldset');
     if (tuning) {
@@ -692,12 +699,36 @@ function bindDroneStats(hover,button,details,card,index,pilot) {
     if (event.pointerType === 'mouse' && !card.statTrigger) show(button);
   });
   hover.addEventListener('pointerleave',() => {if (!card.statTrigger) closeDroneStats(card);});
-  button.addEventListener('focus',() => {if (!card.statTrigger) show(button);});
-  button.addEventListener('blur',() => {if (!card.statTrigger) closeDroneStats(card);});
-  details.addEventListener('click',() => {
+  hover.addEventListener('focusin',() => {if (!card.statTrigger && !card.restoringFocus) show(button);});
+  hover.addEventListener('focusout',event => {
+    if (!card.statTrigger && !hover.contains(event.relatedTarget)) closeDroneStats(card);
+  });
+  details?.addEventListener('click',() => {
     if (card.statTrigger === details) closeDroneStats(card);
     else show(details,true);
   });
+  if (details) return;
+  // A stationary press opens the Hangar preview on touch screens.
+  let timer, origin, opened = false;
+  hover.addEventListener('pointerdown',event => {
+    opened = false;
+    if (event.pointerType !== 'touch') return;
+    origin = [event.clientX,event.clientY];
+    timer = setTimeout(() => {opened = true; show(button,true);},450);
+  });
+  hover.addEventListener('pointermove',event => {
+    if (origin && Math.hypot(event.clientX-origin[0],event.clientY-origin[1]) > 10) clearTimeout(timer);
+  });
+  for (const type of ['pointerup','pointercancel','pointerleave']) {
+    hover.addEventListener(type,() => {clearTimeout(timer); origin = null;});
+  }
+  hover.addEventListener('click',event => {
+    if (!opened || !event.detail) return;
+    opened = false;
+    event.preventDefault();
+    event.stopPropagation();
+  },true);
+  hover.addEventListener('contextmenu',event => {if (origin || opened) event.preventDefault();});
 }
 for (const card of droneStatCards) {
   card.querySelector('button').addEventListener('click',() => closeDroneStats(card,true));
@@ -1036,7 +1067,7 @@ function showPage(page) {
     if (document.activeElement?.matches('[data-page=hangar]')) get('#hangarGallery').focus({preventScroll:true});
   }
   if (page === 'race' || page === 'free') arcadeOptions(page);
-  if (page === 'race' && race) renderRaceRivals(raceOpponents(arcadeLoadout(-1).pilot));
+  if (page === 'race' && race) renderRaceRivals();
   if (page === 'full') renderFullFlight();
   if (page === 'free') get('#freeRecord').textContent = 'Best: '+progress.freeBest+' sectors';
   if (page === 'characters') renderCharacterFiles();
@@ -1477,17 +1508,16 @@ function togglePause() {
 const pressed = (...keys) => keys.some(key => keyboard.has(key));
 const clamp = (value,min,max) => Math.max(min,Math.min(value,max));
 // Flight physics. Steering changes velocity, so the drone drifts after release.
-// Ease toward the shortest turn. Hover recovery has a slower turn and ease-out.
-function easeNose(angle,target,dt,hovering = false) {
+// Ease toward the shortest turn and keep heading while idle.
+function easeNose(angle,target,dt) {
   const difference = target-angle;
   const turn = Math.atan2(Math.sin(difference),Math.cos(difference));
   if (Math.abs(turn) < .006) return target;
-  const maxStep = (hovering ? 2.5 : 5.3)*dt;
-  return angle+clamp(turn*(1-Math.exp(-(hovering ? 4.4 : 7.4)*dt)),-maxStep,maxStep);
+  const maxStep = 5.3*dt;
+  return angle+clamp(turn*(1-Math.exp(-7.4*dt)),-maxStep,maxStep);
 }
 function turnNose(angle,dx,dy,dt) {
-  const moving = Boolean(dx || dy);
-  return easeNose(angle,moving ? Math.atan2(dx,-dy) : 0,dt,!moving);
+  return dx || dy ? easeNose(angle,Math.atan2(dx,-dy),dt) : angle;
 }
 function update(dt) {
   elapsed += dt;
@@ -1552,9 +1582,7 @@ function update(dt) {
   const {x,y,vx,vy} = drone;
   if (westOpen && x <= 0) return revisitRoom(activeRoom.west,y-west[0],false);
   if (doorOpen && x >= 960 && activeRoom.east) return revisitRoom(activeRoom.east,y-east[0],true);
-  const drifting = Math.hypot(vx,vy) > 12;
-  drone.angle = dx || dy ? turnNose(drone.angle,dx,dy,dt) :
-    drifting ? turnNose(drone.angle,vx,vy,dt) : turnNose(drone.angle,0,0,dt);
+  drone.angle = turnNose(drone.angle,dx,dy,dt);
   while (droneTrail.length && elapsed-droneTrail[0].time >= trailLifetime) droneTrail.shift();
   const lastTrailPoint = droneTrail.at(-1);
   if (Math.hypot(vx,vy) > 10 && (!lastTrailPoint || elapsed-lastTrailPoint.time >= trailSampleInterval)) {
@@ -3394,7 +3422,7 @@ for (const mode of ['race','free']) {
     arcadeChoice[mode] = event.target.value;
     updatePilotPicker(mode,event.target);
     if (mode === 'race' && race?.rival === event.target.value) selectRace();
-    else if (mode === 'race') {refreshRacePilotFaces(); renderRaceRivals(raceOpponents(arcadeLoadout(-1).pilot));}
+    else if (mode === 'race') {refreshRacePilotFaces(); renderRaceRivals();}
   });
 }
 function startFreeFlight(fly = false) {
@@ -3561,6 +3589,7 @@ function openSave(key,saved) {
   race = undefined;
   battle = undefined;
   allyChoices.clear();
+  opponentChoices.clear();
   applyKingUpgrades();
   arcadeChoice.race = arcadeChoice.free = 'equipped';
   const pilotsAssigned = assignPilotFrames();

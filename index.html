@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=52">
+<link rel="stylesheet" href="styles.css?v=53">
 
 <section id="startScreen" class="launch-screen" aria-labelledby="startTitle">
   <div class="start-panel">
@@ -190,8 +190,9 @@
     </div>
 
     <button id="chooseBattleAllies" type="button" data-game-dialog="battleAlliesDialog" aria-haspopup="dialog" hidden>Choose teammates</button>
+    <button id="chooseBattleOpponents" type="button" data-game-dialog="battleOpponentsDialog" aria-haspopup="dialog">Choose opponents</button>
     <details class="battle-setup-help"><summary>Battle rules</summary>
-    <p>Your team includes your drone. Unfilled teammate spots and all opponents are randomized. Up to 12 drones can join a battle. Each battle has three rounds. Your selected drone has three lives per round and respawns after two seconds. Once it runs out of lives, you take over a surviving ally.</p>
+    <p>Your team includes your drone. Unfilled teammate and opponent spots are randomized. Up to 12 drones can join a battle. Each battle has three rounds. Your selected drone has three lives per round and respawns after two seconds. Once it runs out of lives, you take over a surviving ally.</p>
     <p id="battleGuardNote" hidden>Capture the Flag requires at least two drones per team. One AI teammate guards the pad. Hunters engage enemy drones and runners make for the opposing pad.</p>
     <p>Capture the Flag: hover on the opposing landing pad until you land. A successful landing wins the round.</p>
     </details>
@@ -260,12 +261,14 @@
 </div>
 <dialog id="raceRivalDialog" class="game-picker" aria-labelledby="raceRivalTitle">
   <div class="game-picker-header"><h2 id="raceRivalTitle">Choose opponent</h2><form method="dialog"><button>Done</button></form></div>
-  <label class="arcade-pilot">Opponent <select id="raceRival"></select></label>
-  <div class="rival-gallery">
-    <button type="button" class="round-control previous-control" id="rivalPrevious" aria-label="Previous opponent"></button>
-    <div id="raceRivalFaces" class="pilot-faces"></div>
-    <button type="button" class="round-control next-control" id="rivalNext" aria-label="Next opponent"></button>
+  <div class="rival-roster-controls">
+    <label>Show <select id="rivalPageSize"><option value="12">12 pilots</option><option value="6">6 pilots</option></select></label>
+    <button type="button" id="pickRandomRival">Random opponent</button>
+    <button type="button" class="round-control previous-control" id="rivalPrevious" aria-label="Previous roster page"></button>
+    <output id="rivalRosterPage" aria-live="polite"></output>
+    <button type="button" class="round-control next-control" id="rivalNext" aria-label="Next roster page"></button>
   </div>
+  <div id="raceRivalFaces" class="pilot-faces" aria-label="Race roster"></div>
   <div id="rivalDroneCard" class="drone-stat-card" popover="manual">
     <canvas width="192" height="96" aria-label="Opponent drone illustration"></canvas>
     <strong id="rivalDroneName"></strong>
@@ -307,10 +310,26 @@
 <dialog id="battlePilotDialog" class="game-picker" aria-labelledby="battlePickerTitle">
   <div class="game-picker-header"><h2 id="battlePickerTitle">Choose a pilot or drone</h2><form method="dialog"><button>Done</button></form></div>
   <label class="arcade-pilot">Pilot or drone <select id="battlePilot"></select></label><div id="battlePilotFaces" data-page-size="6" data-phone-page-size="4" class="pilot-faces" role="group" aria-label="Battle character portraits"></div>
+  <div id="battlePilotStats" class="drone-stat-card" popover="manual">
+    <canvas width="192" height="96" aria-label="Battle drone illustration"></canvas>
+    <strong></strong><div class="drone-stat-bars"></div><button type="button">Close</button>
+  </div>
 </dialog>
 <dialog id="battleAlliesDialog" class="game-picker" aria-labelledby="battleAlliesTitle">
   <div class="game-picker-header"><h2 id="battleAlliesTitle">Choose teammates</h2><form method="dialog"><button>Done</button></form></div>
-  <div id="battleAllyList" data-page-size="6" data-phone-page-size="4"></div>
+  <div id="battleAllyList" class="battle-pick-list" data-page-size="6" data-phone-page-size="4"></div>
+  <div id="battleAllyStats" class="drone-stat-card" popover="manual">
+    <canvas width="192" height="96" aria-label="Battle drone illustration"></canvas>
+    <strong></strong><div class="drone-stat-bars"></div><button type="button">Close</button>
+  </div>
+</dialog>
+<dialog id="battleOpponentsDialog" class="game-picker" aria-labelledby="battleOpponentsTitle">
+  <div class="game-picker-header"><h2 id="battleOpponentsTitle">Choose opponents</h2><form method="dialog"><button>Done</button></form></div>
+  <div id="battleOpponentList" class="battle-pick-list" data-page-size="6" data-phone-page-size="4"></div>
+  <div id="battleOpponentStats" class="drone-stat-card" popover="manual">
+    <canvas width="192" height="96" aria-label="Battle drone illustration"></canvas>
+    <strong></strong><div class="drone-stat-bars"></div><button type="button">Close</button>
+  </div>
 </dialog>
 <dialog id="purchaseDialog" aria-labelledby="purchaseTitle">
   <form method="dialog">
@@ -329,8 +348,8 @@
 <script src="story.js?v=7"></script>
 <script src="race.js?v=5"></script>
 <script src="audio.js?v=12"></script>
-<script src="battle.js?v=26"></script>
-<script src="game.js?v=51"></script>
+<script src="battle.js?v=27"></script>
+<script src="game.js?v=52"></script>
 <!-- Embedded display font: DejaVu Sans Mono Bold (subset)
 Copyright: Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved.
  Bitstream Vera is a trademark of Bitstream, Inc.

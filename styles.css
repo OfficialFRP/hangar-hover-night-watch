@@ -1600,13 +1600,30 @@ button:focus-visible,select:focus-visible,summary:focus-visible{
 #raceRivalDialog .race-rival-option small,#racePilotFaces .race-rival-option small{
   display:block;margin-top:4px;color:#a7eadc;
 }
-.rival-gallery{
-  display:grid;grid-template-columns:44px minmax(0,1fr) 44px;
-  gap:8px;align-items:center;width:min(100%,300px);margin:auto;
+#raceRivalDialog{width:min(920px,calc(100% - 16px))}
+.rival-roster-controls{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:6px}
+.rival-roster-controls label{display:flex;align-items:center;gap:5px}
+.rival-roster-controls .round-control{width:44px}
+.rival-roster-controls [hidden],#raceRivalFaces [hidden]{display:none}
+#raceRivalFaces{grid-template-columns:repeat(6,minmax(0,1fr));margin:0}
+#raceRivalFaces .race-rival-option > button:first-child:not(:disabled):hover{border-color:#f5db94}
+#raceRivalFaces .race-rival-option > button:first-child:disabled{opacity:.55}
+#raceRivalFaces .race-rival-option img{width:min(100%,88px)}
+#raceRivalFaces .race-rival-option span{font-size:clamp(.68rem,2.65vw,.84rem)}
+.hangar-frame-card{display:grid;min-width:0}
+.hangar-frame-card .frame-option:disabled{pointer-events:none}
+.hangar-frame-card:focus-visible{outline:2px solid #9becf5;outline-offset:2px}
+.battle-pick-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:5px}
+.battle-pick-card{display:grid;grid-template-rows:1fr auto;min-width:0;gap:4px}
+.battle-pick-card label{display:flex;align-items:center;gap:5px;min-height:44px;font-size:.8rem;overflow-wrap:anywhere}
+.battle-pick-card label img{width:30px;height:30px;object-fit:cover}
+.battle-pick-card small{display:block;color:#a7eadc}
+.battle-pick-card input{flex:0 0 18px;height:18px;accent-color:#94f3d9}
+.battle-pick-card .show-drone-stats{min-height:44px;padding-inline:4px}
+@media(max-width:650px){
+  #raceRivalFaces{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #raceRivalFaces .race-rival-option img{width:min(100%,52px)}
 }
-#raceRivalFaces{grid-template-columns:minmax(0,1fr);margin:0}
-#raceRivalFaces button:first-child span{grid-column:auto}
-.hangar-frame-card{display:grid;grid-template-rows:1fr auto;gap:4px;min-width:0}
 #fleet .frame-option .drone-price{min-height:0;font-size:.77rem;font-variant-numeric:tabular-nums}
 #fleet .frame-option .drone-price.purchased{color:#b1b9c5}
 .show-drone-stats,#raceRivalFaces .show-drone-stats,#racePilotFaces .show-drone-stats{

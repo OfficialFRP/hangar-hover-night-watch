@@ -15,6 +15,7 @@ let battleBlockers = [...battleWalls,...battleCargo];
 const battleCameras = [[260,130,.55],[566,139,2.55],[712,303,-2.35]];
 const battleRounds = 3;
 const battleLives = 3;
+const pulseRecharge = {pulse:.14,powered:.4};
 const battleHullCapacity = 140;
 const defenderHullCapacity = 158;
 const captureCells = [[14,289],[669,946]];
@@ -27,6 +28,7 @@ const battleArtwork = new Image();
 battleArtwork.src = 'assets/battle-atlas.webp';
 const battleSprites = {cargo:0,camera:1,pack:2,powered:3,pulse:4,scatter:5};
 const allyChoices = new Set();
+const opponentChoices = new Set();
 let battle;
 let battleBackdrop;
 let battleLastDraw = 0;
@@ -52,7 +54,17 @@ function renderBattleSetup() {
   pilot.value = [...pilot.options].some(option => option.value === previousPilot) ? previousPilot : 'equipped';
   updatePilotPicker('battle',pilot);
   const omegaChoice = [...pilot.options].some(option => option.value === 'owned-'+omegaFrameIndex) ? ['owned-'+omegaFrameIndex] : [];
-  renderPilotFaces(get('#battlePilotFaces'),pilot,['equipped',...omegaChoice,...unlockedPilots()],renderBattleSetup);
+  renderPilotFaces(get('#battlePilotFaces'),pilot,['equipped',...omegaChoice,...unlockedPilots()],renderBattleSetup,
+    (button,name,key) => {
+      const index = key === 'equipped' ? progress.selected : key === 'owned-'+omegaFrameIndex ?
+        omegaFrameIndex : progress.pilotFrames[key];
+      if (crew[key]) {
+        const frameName = document.createElement('small');
+        frameName.textContent = fleet[index].name;
+        name.append(frameName);
+      }
+      return battleStatsOption(button,get('#battlePilotStats'),index,true);
+    });
   const roster = unlockedPilots().length;
   const minimum = get('#battleMode').value === 'capture' ? 2 : 1;
   get('#battleGuardNote').hidden = minimum === 1;
@@ -64,49 +76,68 @@ function renderBattleSetup() {
   get('#battleEnemies').max = roster-allySize;
   get('#battleAllies').value = allySize;
   get('#battleEnemies').value = clamp(enemyCount,minimum,roster-allySize);
-  renderBattleAllyPicker();
-}
-function renderBattleAllyPicker() {
-  const pilot = get('#battlePilot').value;
-  const max = Number(get('#battleAllies').value)-1;
   allyChoices.delete(pilot);
-  [...allyChoices].slice(max).forEach(key => allyChoices.delete(key));
-  get('#chooseBattleAllies').hidden = max <= 0;
-  updateHudText('#chooseBattleAllies','Choose teammates · '+allyChoices.size+'/'+max);
-  const panel = get('#battleAllyList');
-  const candidates = unlockedPilots().filter(key => key !== pilot);
-  panel.replaceChildren(...candidates.map(key => {
+  opponentChoices.delete(pilot);
+  const teammateLimit = allySize-1;
+  get('#chooseBattleAllies').hidden = teammateLimit === 0;
+  renderBattleTeamPicker('#battleAllyList','#chooseBattleAllies','#battleAllyStats',
+    'Choose teammates',allyChoices,opponentChoices,teammateLimit,pilot);
+  renderBattleTeamPicker('#battleOpponentList','#chooseBattleOpponents','#battleOpponentStats',
+    'Choose opponents',opponentChoices,allyChoices,Number(get('#battleEnemies').value),pilot);
+}
+function battleStatsOption(control,card,index,player = false) {
+  const row = document.createElement('div');
+  row.className = 'battle-pick-card';
+  const details = createStatsButton(fleet[index].name,card);
+  row.append(control,details);
+  bindDroneStats(row,control,details,card,index,null,player ? 'player' : 'cpu');
+  return row;
+}
+function renderBattleTeamPicker(list,trigger,statsCard,title,choices,otherChoices,max,pilot) {
+  [...choices].slice(max).forEach(key => choices.delete(key));
+  const panel = get(list);
+  const card = get(statsCard);
+  closeDroneStats(card);
+  const candidates = unlockedPilots().filter(key => key !== pilot && !otherChoices.has(key));
+  const rows = candidates.map(key => {
+    const index = progress.pilotFrames[key];
     const label = document.createElement('label');
     const box = document.createElement('input');
     box.type = 'checkbox';
-    box.checked = allyChoices.has(key);
-    box.disabled = !box.checked && allyChoices.size >= max;
     box.addEventListener('change',() => {
-      if (box.checked && allyChoices.size < max) allyChoices.add(key);
-      else allyChoices.delete(key);
-      updateHudText('#chooseBattleAllies','Choose teammates · '+allyChoices.size+'/'+max);
-      for (const [index,child] of [...panel.children].entries()) {
-        const checkbox = child.firstElementChild;
-        const option = candidates[index];
-        checkbox.checked = allyChoices.has(option);
-        checkbox.disabled = !checkbox.checked && allyChoices.size >= max;
-      }
+      if (box.checked && choices.size < max) choices.add(key);
+      else choices.delete(key);
+      refresh();
     });
     const portrait = document.createElement('img');
     portrait.alt = '';
     portrait.loading = 'lazy';
     racePortrait(portrait,key);
-    label.append(box,portrait,document.createTextNode(crew[key][0]));
-    return label;
-  }));
-
+    const caption = document.createElement('span');
+    caption.textContent = crew[key][0];
+    const drone = document.createElement('small');
+    drone.textContent = fleet[index].name;
+    caption.append(drone);
+    label.append(box,portrait,caption);
+    return {key,box,row:battleStatsOption(label,card,index)};
+  });
+  function refresh() {
+    updateHudText(trigger,title+' · '+choices.size+'/'+max);
+    for (const {key,box} of rows) {
+      box.checked = choices.has(key);
+      box.disabled = !box.checked && choices.size >= max;
+    }
+  }
+  panel.replaceChildren(...rows.map(({row}) => row));
+  refresh();
 }
 function startBattle() {
   if (!battleUnlocked() || battle) return;
   renderBattleSetup();
   const pilot = get('#battlePilot').value;
   const selected = [...allyChoices];
-  const available = unlockedPilots().filter(key => key !== pilot && !allyChoices.has(key));
+  const opponents = [...opponentChoices];
+  const available = unlockedPilots().filter(key => key !== pilot && !allyChoices.has(key) && !opponentChoices.has(key));
   const takePilot = () => available.splice(Math.floor(Math.random()*available.length),1)[0];
   const allyCount = Number(get('#battleAllies').value);
   const enemyCount = Number(get('#battleEnemies').value);
@@ -126,7 +157,7 @@ function startBattle() {
     units.push(spawn(0,key,progress.pilotFrames[key],i,allyCount));
   }
   for (let i=0;i<enemyCount;i++) {
-    const key = takePilot();
+    const key = opponents.shift() || takePilot();
     units.push(spawn(1,key,progress.pilotFrames[key],i,enemyCount));
   }
   battle = {units,startingPilot:units[0],player:units[0],round:1,wins:0,losses:0,
@@ -251,7 +282,7 @@ function fireBattleShot(unit,kind) {
       damage:Math.round((scatter ? 7+tier*2 : powered ? 31+tier*5 : 13+tier*2)*(unit.defender ? 1.45 : 1))});
   }
   if (scatter) unit.scatterWait = unit.defender ? .8 : 1.05;
-  else unit.shotWait = powered ? .57 : .22;
+  else unit.shotWait = pulseRecharge[kind];
   battleSound(kind);
 }
 function shieldBattleUnit(unit) {
@@ -1099,6 +1130,10 @@ function initBattleControls() {
   }
   get('#battlePilot').addEventListener('change',renderBattleSetup);
   get('#battleAllies').addEventListener('change',renderBattleSetup);
+  get('#battleEnemies').addEventListener('change',renderBattleSetup);
+  for (const selector of ['#chooseBattleAllies','#chooseBattleOpponents']) {
+    get(selector).addEventListener('click',renderBattleSetup);
+  }
   get('#battleMode').addEventListener('change',event => {
     if (event.target.value === 'capture') {
       if (Number(get('#battleAllies').value) === 1) get('#battleAllies').value = 4;

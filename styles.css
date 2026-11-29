@@ -964,9 +964,6 @@ main header .kicker{
 .battle-sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 #page-battle .battle-weapons button{touch-action:none}
 
-#battleAllyList{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:4px}
-#battleAllyList label{display:flex;align-items:center;min-height:44px;gap:7px;font-size:13px}
-#battleAllyList input{width:18px;height:18px;accent-color:#94f3d9}
 .battle-stage{display:grid;grid-template-columns:clamp(86px,13vw,145px) minmax(0,1fr) clamp(86px,13vw,145px);gap:5px;align-items:start}
 .battle-stage #battleCanvas{grid-area:1/2}
 .battle-roster{
@@ -1158,7 +1155,6 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])){max-width:1640px
 .pilot-faces button:first-child span{grid-column:1/-1;text-align:center}
 .pilot-faces img{width:32px;height:32px;object-fit:cover;border-radius:4px}
 .pilot-faces span{font-size:11px;line-height:1.2}
-#battleAllyList label{min-width:0;overflow-wrap:anywhere}
 @media(max-width:650px){
   .pilot-faces{grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:4px}
   .pilot-faces button{grid-template-columns:26px minmax(0,1fr)}
@@ -1294,7 +1290,7 @@ main:has(#page-battle:not([hidden]) #battleArena:not([hidden])){max-width:1640px
 .game-picker-header h2{font-size:clamp(16px,3.7vw,23px);margin:0}
 .game-picker button,.game-picker select{min-height:44px;touch-action:manipulation}
 .game-picker select{max-width:100%;font-size:16px}
-.game-picker .pilot-faces,#battleAllyList{grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr))}
+.game-picker .pilot-faces{grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr))}
 .game-picker .pilot-faces button{white-space:normal;overflow-wrap:anywhere}
 .battle-setup-help{margin-top:6px}
 .battle-setup-help summary{cursor:pointer;min-height:44px;align-content:center}
@@ -1731,4 +1727,9 @@ button:focus-visible,select:focus-visible,summary:focus-visible{
 @media(orientation:landscape) and (max-height:500px){
   #profileViewport{--profile-height:44dvh}
   #page-upgrades .upgrade-cover{max-height:68px}
+}
+
+#page-characters .cast-cover{display:block;height:auto;max-height:min(32dvh,300px);object-fit:contain;background:#101929;margin-bottom:6px}
+@media(max-width:650px),(pointer:coarse) and (max-height:560px){
+  #page-characters .cast-cover{max-height:min(25dvh,185px)}
 }

@@ -11,7 +11,7 @@ const battleWalls = [[317,68,10,79],[317,263,10,119],[636,68,10,126],[636,306,10
 const battleCargo = [[207,62,64,51],[188,334,66,54],[426,57,66,57],[477,336,66,59],[696,65,64,57],[744,338,65,58]];
 const captureWalls = [[474,114,12,224],[302,72,10,100],[302,264,10,111],[648,70,10,111],[648,280,10,100]];
 const captureCargo = [[196,94,60,50],[211,325,61,50],[418,77,64,48],[479,312,66,53],[717,95,62,49],[733,321,65,52]];
-let battleBlockers = [...battleWalls,...battleCargo];
+let battleBlockers = [];
 const battleCameras = [[260,130,.55],[566,139,2.55],[712,303,-2.35]];
 const battleRounds = 3;
 const battleLives = 3;
@@ -202,11 +202,6 @@ function startBattle() {
       defender.y = capturePadPositions[team][1]+(Math.random()-.5)*46;
     }
   }
-  battle.walls = capture ? captureWalls : battleWalls;
-  battle.cargo = capture ? captureCargo : battleCargo;
-  battleBlockers = [...battle.walls,...battle.cargo];
-  battleNavigation = undefined;
-  battleBackdrop = undefined;
   const firstStyle = [Math.random()<.5,Math.random()<.5];
   for (const [index,unit] of units.entries()) {
     unit.spawn = {x:unit.x,y:unit.y,angle:unit.angle,shotWait:unit.shotWait,vx:0,vy:0};
@@ -222,15 +217,78 @@ function startBattle() {
   renderBattleSetup();
   updateBattleHud();
 }
+function randomizeBattleLayout(match,cameraSites) {
+  const capture = match.mode === 'capture';
+  const protectedPoints = [
+    ...match.units.map(({spawn}) => [spawn.x,spawn.y,26]),
+    ...cameraSites.map(([x,y]) => [x,y,21]),
+    ...(capture ? capturePadPositions.map(([x,y]) => [x,y,56]) : [])
+  ];
+  const blockers = [];
+  const clear = ([x,y,w,h],points) => points.every(([px,py,padding]) =>
+    px < x-padding || px > x+w+padding || py < y-padding || py > y+h+padding);
+  const place = ([x,y,w,h],spreadX,spreadY,isCargo = false) => {
+    const tryPosition = (left,top) => {
+      const rect = [left,top,w,h];
+      const separated = blockers.every(([bx,by,bw,bh]) =>
+        left+w+25 <= bx || bx+bw+25 <= left || top+h+25 <= by || by+bh+25 <= top);
+      if (!separated || !clear(rect,protectedPoints)) return null;
+      blockers.push(rect);
+      return rect;
+    };
+    for (let attempt=0;attempt<40;attempt++) {
+      const rect = tryPosition(Math.round(x+randomBetween(-spreadX,spreadX)),
+        Math.round(y+randomBetween(-spreadY,spreadY)));
+      if (rect) return rect;
+    }
+    if (isCargo) {
+      const section = Math.floor((x+w/2)/320)*320;
+      const [minY,maxY] = y < 225 ? [48,163] : [254,424-h];
+      for (let top=minY;top<=maxY;top+=9) {
+        for (let left=section+24;left+w<=section+298;left+=9) {
+          const rect = tryPosition(left,top);
+          if (rect) return rect;
+        }
+      }
+    }
+    return null;
+  };
+  const walls = (capture ? captureWalls : battleWalls).map(rect => place(rect,12,23)).filter(Boolean);
+  const cargo = (capture ? captureCargo : battleCargo).map(rect => place(rect,42,32,true)).filter(Boolean);
+  const packs = [];
+  const packFits = (x,y) => blockers.every(rect => clear(rect,[[x,y,25]])) &&
+    protectedPoints.every(([px,py,padding]) => Math.hypot(x-px,y-py) >= padding+12) &&
+    packs.every(pack => Math.hypot(x-pack.x,y-pack.y) >= 52);
+  for (const [x,y] of battlePackSpots) {
+    let point;
+    for (let attempt=0;attempt<45 && !point;attempt++) {
+      const px = Math.round(x+randomBetween(-54,54)), py = Math.round(y+randomBetween(-64,64));
+      if (packFits(px,py)) point = [px,py];
+    }
+    if (!point) {
+      for (let py=66;py<=390 && !point;py+=24) {
+        for (let px=65;px<=895 && !point;px+=24) {
+          if (packFits(px,py)) point = [px,py];
+        }
+      }
+    }
+    if (point) packs.push({x:point[0],y:point[1],readyAt:0});
+  }
+  return {walls,cargo,blockers,packs};
+}
 function resetBattleRound() {
   const cameraSites = battle.mode === 'capture' ? [[245,164,.55],[571,124,2.55],[715,278,-2.35]] : battleCameras;
+  const {walls,cargo,blockers,packs} = randomizeBattleLayout(battle,cameraSites);
+  battleBlockers = blockers;
+  battleNavigation = undefined;
+  battleBackdrop = undefined;
   const hazards = cameraSites.map(([x,y,angle],index) => ({x,y,angle,index,turret:false,readyAt:1.3+index*.4}));
   if (Math.random()<.58) {
     const sites = [...hazards];
     const count = Math.random()<.32 ? 2 : 1;
     for (let i=0;i<count;i++) sites.splice(Math.floor(Math.random()*sites.length),1)[0].turret = true;
   }
-  Object.assign(battle,{shots:[],hazards,packs:battlePackSpots.map(([x,y]) => ({x,y,readyAt:0})),
+  Object.assign(battle,{shots:[],hazards,walls,cargo,packs,
     elapsed:0,charge:null,paused:false,result:'',matchResult:'',roundCredits:0,matchCredits:0,player:battle.startingPilot});
   battle.pads = battle.mode === 'capture' ?
     capturePadPositions.map(([x,y],team) => ({team,x,y})) : [];
@@ -868,7 +926,7 @@ function drawBattleHazards(surface) {
       surface.lineTo(x+dx*distance,y+dy*distance);
     }
     surface.closePath();
-    surface.fillStyle = '#ff355a44';
+    surface.fillStyle = sensorFieldGradient(surface,x,y,118,'#ff355a');
     surface.fill();
     if (!drawBattleSprite(surface,'camera',x,y,34,32,angle)) {
       circle(x,y,8,surface);

@@ -2003,21 +2003,29 @@ function updatePatrol(patrol,x,y,dt) {
   patrol.x = nextX;
   patrol.y = nextY;
 }
+function sensorFieldGradient(surface,x,y,range,color,muted = false) {
+  const beam = surface.createRadialGradient(x,y,0,x,y,range);
+  beam.addColorStop(0,color+(muted ? '2f' : '69'));
+  beam.addColorStop(.48,color+(muted ? '18' : '38'));
+  beam.addColorStop(1,color+'00');
+  return beam;
+}
 function drawPatrol(patrol) {
   const [x,y,phase] = patrolPosition(patrol);
   const muted = jam > 0;
   const color = muted ? '#ba8eff' : patrol.pursuing ? '#ff637c' : '#ffad67';
   ctx.save();
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color+(muted ? '16' : '36');
-  ctx.lineWidth = 1.4;
+  const range = patrol.pursuing ? 104 : patrolRadius;
+  const cone = sensorFieldGradient(ctx,x,y,range,color,muted);
+  ctx.fillStyle = ctx.strokeStyle = cone;
+  ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(x,y);
   const rays = phoneLayout.matches ? 10 : 20;
   const rayStep = phoneLayout.matches ? 7 : 4;
   for (let ray=0;ray<=rays;ray++) {
     const angle = phase-1.07+ray*2.14/rays;
-    let reach = patrol.pursuing ? 104 : patrolRadius;
+    let reach = range;
     for (let distance=rayStep;distance<reach;distance+=rayStep) {
       if (!blockedAt(x+Math.cos(angle)*distance,y+Math.sin(angle)*distance)) continue;
       reach = distance;
@@ -2610,11 +2618,8 @@ function drawCamera(camera,index) {
   const muted = red && jam > 0;
   const color = muted ? '#c293ff' : red ? '#ff657c' : '#8cf5a2';
   const heading = beamHeading(camera,index);
-  const beam = ctx.createRadialGradient(x,y,4,x,y,beamReach);
-  beam.addColorStop(0,color+(muted ? '30' : '78'));
-  beam.addColorStop(1,color+(muted ? '08' : '22'));
-  ctx.fillStyle = beam;
-  ctx.strokeStyle = color+'8f';
+  const beam = sensorFieldGradient(ctx,x,y,beamReach,color,muted);
+  ctx.fillStyle = ctx.strokeStyle = beam;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(x,y);
@@ -2632,7 +2637,7 @@ function drawCamera(camera,index) {
   }
   ctx.closePath();
   ctx.fill();
-  if (red) ctx.stroke();
+  ctx.stroke();
   ctx.save();
   ctx.translate(x,y);
   ctx.rotate(heading);

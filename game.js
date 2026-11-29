@@ -376,7 +376,7 @@ onyxArt.src = 'assets/onyx-m15.webp?v=3';
 const sentinelArt = new Image();
 sentinelArt.src = 'assets/sentinel-ring.webp';
 const customDroneArt = new Map([
-  [4,'vector-b9'],[7,'onyx-ring'],[8,'ember-e6'],[9,'harbor-h8'],[11,'cirrus-c9'],[axolotlFrameIndex,'axolotl-98']
+  [4,'vector-b9'],[7,'onyx-ring'],[8,'ember-e6'],[9,'harbor-h8'],[11,'cirrus-c9'],[axolotlFrameIndex,'axolotl-98-feather']
 ].map(([index,file]) => {
   const image = new Image();
   image.src = 'assets/'+file+'.webp';
@@ -2925,7 +2925,8 @@ function renderLoadout() {
   equip.disabled = state === 'flying' || state === 'paused' ||
     (!frameAvailable(index) && (frame.omega || progress.credits < frame.cost));
   equip.textContent = frameAvailable(index) ? 'Equip' : frame.omega ? 'Achievement reward' : 'Unlock · '+frame.cost+' CR';
-  drawDronePreview(get('#loadout'),frame,frame.omega ? 3.1 : frame.onyx ? 4.05 : 4.3);
+  const scale = index === axolotlFrameIndex ? 3.45 : frame.omega ? 3.1 : frame.onyx ? 4.05 : 4.3;
+  drawDronePreview(get('#loadout'),frame,scale);
 }
 function drawDronePreview(preview,frame,scale) {
   const surface = preview.getContext('2d');

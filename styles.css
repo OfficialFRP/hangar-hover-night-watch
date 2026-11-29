@@ -1739,3 +1739,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{
 @media(max-width:420px){
   #page-free .flight-launch-options button{flex:1 1 120px}
 }
+
+@media(max-width:650px) and (orientation:portrait){
+  #page-hangar .drone-gallery #loadout{max-height:clamp(68px,15dvh,104px)}
+}

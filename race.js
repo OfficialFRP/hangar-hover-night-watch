@@ -1,13 +1,89 @@
+// Opening, mid-race while the player leads or trails, then rival win and rival loss.
 const racePilots = {
-  rook: [['Let’s see who reads the lane faster.','First one through the shutter buys coffee.'],['Nice line. Keep that pace.','You’re making me work for it.'],['That turn cost you. Catch me if you can.','Still looking at my tail lights?']],
-  cipher: [['Your telemetry looks predictable. Prove me wrong.','I got a good feeling about this route.'],['Solid correction. Keep it tidy.','Your split just got interesting.'],['I’ve seen faster progress bars.','You’re taking the scenic route.']],
-  patch: [['I tuned both rigs myself. No excuses.','Show me what you can do with that airframe.'],['That throttle work was clean.','Good rhythm through those shelves.'],['Careful, or I’ll have to tune your thumbs.','Are you racing or taking inventory?']],
-  director: [['This run is off the record.','Let’s see what your training bought you.'],['Excellent clearance. Stay focused.','Good judgment through that gate.'],['I’m putting that split in your file.','You can do better than that.']],
-  sable: [['I know every aisle in this building.','Try to keep up with my schedule.'],['You found a good line. I’ll give you that.','Not bad. Make the next one count.'],['Late again. That won’t do.','I’ll be at the shutter when you’re ready.']],
-  iman: [['I’ve wanted to race this floor for years.','Let’s put these empty aisles to work.'],['Nice! You took that gap clean.','That’s the line I’d have picked.'],['You’re drifting into my delivery window.','The last pallet moved faster.']],
-  reed: [['Keep it clean. The clock is the only opponent.','I’m treating this like a qualification run.'],['Good execution. Finish strong.','You kept your head in that turn.'],['I’m pulling ahead. Show me another gear.','That split won’t make the cut.']],
-  kade: [['Ready to race a tug mechanic?','I’ll see you at the shutter.'],['You read that gust well.','That’s a clean line.'],['You’re running wide. Catch up.','I’ve seen tugs corner tighter.']],
-  morrow: [['Let’s see if you can keep up.','I know this quay. Do you?'],['That was a good line.','You’ve done your homework.'],['You’re giving away time.','The quay can be unforgiving.']]
+  rook: [
+    ['I’ll call the blind corner. Keep me honest through the rest.', 'First through the shutter buys coffee.'],
+    ['Clean line. Trust it through the next gate.', 'You’re making me work for every meter.'],
+    ['Don’t chase my lights. Fly your own line.', 'You’ve got room to gain it back.'],
+    ['That one’s mine. I’ll show you where I found the time.', 'First through. Your next run is going to be closer.'],
+    ['You earned that finish. Coffee’s on me.', 'I lost you at the second gate. Show me that turn again.']
+  ],
+  cipher: [
+    ['Telemetry is live. Give me something worth graphing.', 'I mapped the gaps. Let’s see who reads them better.'],
+    ['You just made my prediction obsolete.', 'Good correction. I’m saving that split.'],
+    ['Your throttle trace is choppy. Smooth it out.', 'There’s a cleaner line two meters left.'],
+    ['The clock and my trace agree. That one’s mine.', 'I took the shorter line. The trace is yours to study.'],
+    ['I’ll keep the graph. You can keep the win.', 'Your last split beat my best model. Nice work.']
+  ],
+  patch: [
+    ['I checked both rigs. Now let’s hear those motors.', 'Steady hands at the gate. Save the throttle for the straight.'],
+    ['That turn sounded clean from here.', 'Good work. You’re loading the motors evenly.'],
+    ['Ease off before the bend. Your motors will thank you.', 'You’re wrestling the stick. Let the frame settle.'],
+    ['First through. Now bring both rigs back in one piece.', 'That’s one for the mechanic. We’ll check the logs together.'],
+    ['You got more out of that frame than I did. Well flown.', 'You win. I’m making a note of that braking line.']
+  ],
+  director: [
+    ['Run it like a field exercise. Bring the drone home.', 'Clear the route and keep your attention on the next gate.'],
+    ['Good judgment. Hold that line.', 'You picked the safe gap without giving up time.'],
+    ['Reset your approach. You still have a section left.', 'Look ahead. The next turn matters more than the last one.'],
+    ['I have the faster time. Let’s debrief while it’s fresh.', 'That’s my run. Good discipline all the way in.'],
+    ['Your decision at the final gate made the difference. Well done.', 'That’s a clean win. I’m adding your line to the briefing.']
+  ],
+  sable: [
+    ['My freight moves on schedule. You’re about to hold it up.', 'Every aisle here belongs to me. Try to keep up.'],
+    ['You shaved a second. I’ll charge it back at the next gate.', 'A narrow lead. You haven’t earned the dock yet.'],
+    ['You’re behind schedule. I don’t make allowances.', 'If you worked my floor, I’d pull you off the route.'],
+    ['I own the dock and the clock. We’re finished.', 'You had the whole warehouse and still came in late.'],
+    ['Enjoy the timestamp. It won’t buy you the warehouse.', 'You beat my schedule once. It won’t happen twice.']
+  ],
+  iman: [
+    ['I’ve logged every shipment here. Now I get to fly the route.', 'Those empty aisles are finally good for something.'],
+    ['You fit through there? I’d have routed a pallet around it.', 'Nice! Keep that rhythm past the racks.'],
+    ['The left aisle opens up after the next marker.', 'You can still catch me. This floor has a fast last section.'],
+    ['First through. Put that one in the dispatch log.', 'I knew the short aisle would pay off. Good run.'],
+    ['You beat my best dispatch time. I’m writing that down.', 'Okay, that last gap was yours. Race me again sometime.']
+  ],
+  reed: [
+    ['Treat it like a qualification run. Clean and by the book.', 'Three sections. Let’s get a time worth filing.'],
+    ['Good execution. Finish the route the same way.', 'That clearance would pass any flight review.'],
+    ['Recover at the next gate. There’s no shortcut on this side.', 'You gave away room there. Adjust and keep moving.'],
+    ['I have the faster run. We’ll compare the logs afterward.', 'Time confirmed. Good flying out there.'],
+    ['You have the better time. I’ll put it on the record.', 'Clear win. I’d take that approach on an operation.']
+  ],
+  morrow: [
+    ['I used to set the schedules at this quay. Now I set the pace.', 'A berth here costs more than your drone. Try not to scrape it.'],
+    ['Ahead by a fraction. The crosswind will collect the rest.', 'You’ve gone early. I’ll own the approach to the shutter.'],
+    ['You’re drifting off the line I left you.', 'Everything here runs on my timetable, including you.'],
+    ['The quay keeps my time. The result should surprise no one.', 'The shutter’s open for me. You can wait.'],
+    ['One result won’t change who runs these docks.', 'You’ve taken the time. Leave before I ask for it back.']
+  ],
+  kade: [
+    ['Ever race a tug mechanic? Read the wind before you touch the stick.', 'I’ll take the harbor side. Follow if you can.'],
+    ['Good catch. That gust was trying to push you into the wall.', 'You held that line as steady as a tug under load.'],
+    ['Quit fighting the gust. Let it carry you through.', 'Bring it in tighter at the next marker.'],
+    ['First to the shutter. Harbor side was the call.', 'That’s a good tow line. I’ll show you where it opens up.'],
+    ['You read the wind better than I did. Fair win.', 'Nice work. I owe you a run when the water’s rough.']
+  ],
+  vey: [
+    ['I cross oceans on my schedule. You have three sections to keep up.', 'Choose a lane. I’ve already taken the useful ones.'],
+    ['You’re in front. Front positions have a habit of changing.', 'A small advantage. Let’s see what it costs you.'],
+    ['You’re falling astern. I don’t wait for stragglers.', 'That gap is closing. Take it if you still can.'],
+    ['First through. I expected nothing less.', 'I set the passage time. You can read it from behind.'],
+    ['Keep the victory. My ships will still leave on schedule.', 'You’ve won a race. I’ll remember the inconvenience.']
+  ],
+  leena: [
+    ['Practice the approach you’d trust with a rescue team below.', 'Let’s find a clean line through all three sections.'],
+    ['Excellent clearance. Keep the descent controlled.', 'That approach would give the crew time to move.'],
+    ['Settle the drone and look to the next opening.', 'Take the wide approach. You’ll gain it back on exit.'],
+    ['First through. We both brought our drones home.', 'I have the faster passage. Let’s compare approaches.'],
+    ['You found a better line. I’d use it on a rescue.', 'Well flown. That finish was controlled from start to end.']
+  ],
+  mateo: [
+    ['I’ve worked the deck from below. Flying over it is new to me.', 'I know where the cranes swing. Let’s run between them.'],
+    ['That was close. You cleared the corner by a boot length.', 'You went through that gap like it was a marked walkway.'],
+    ['There’s a clear opening past the next pallet.', 'Look for the rail. It’ll line you up with the shutter.'],
+    ['I made it first. Never thought I’d say that from a flight deck.', 'First through. Guess all those deck shifts taught me something.'],
+    ['You had the cleaner approach. I’m glad I got to see it.', 'Good race. I’m keeping that route in my pocket.']
+  ]
 };
 const randomBetween = (min,max) => min + (max-min)*Math.random();
 const pick = options => options[Math.floor(Math.random()*options.length)];

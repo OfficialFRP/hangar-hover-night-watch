@@ -822,10 +822,10 @@ function concludeRace(cleared,message) {
   state = won ? 'won' : 'lost';
   renderHangar();
   sound(won ? 'race-win' : cleared ? 'complete' : 'crash');
-  const quote = raceLine(won ? 1 : 2);
+  const quote = cleared ? raceLine(won ? 4 : 3) : '';
   const score = cleared ? 'Your time ' + elapsed.toFixed(2) + ' s · Rival ' + time.toFixed(2) + ' s.' : message + ' Rival target ' + time.toFixed(2) + ' s.';
   const payout = reward ? ' +' + reward + ' CR.' : '';
-  menu(won ? 'Race won' : cleared ? 'Rival wins' : 'Run ended',score+payout+achievementMessage(bonus)+' “'+quote+'”',
+  menu(won ? 'Race won' : cleared ? 'Rival wins' : 'Run ended',score+payout+achievementMessage(bonus)+(quote ? ' “'+quote+'”' : ''),
     won ? 'New matchup' : 'Race same rival',won ? selectRace : () => reset(-1,true));
   get('#backToRacePilots').hidden = false;
 }
@@ -841,7 +841,7 @@ const caseIntros = {
 };
 const caseFour = {
   title:'Case 04 · No Entry',
-  location:'Under construction',
+  location:'Under Construction',
   src:'assets/case-04-no-entry.webp',
   alt:'Safety cones and yellow caution tape block a basement corridor with signs reading No Entry, No Drone Zone, Restricted Area, and Under Construction.'
 };
@@ -926,7 +926,13 @@ function renderStory() {
   const title = entry?.title || (preview ? caseFour.title : sceneTitle);
   const [speaker,dialogue,link,illustration] = lines[slide];
   get('#page-story').classList.toggle('story-board-open',Boolean(entry));
-  get('#storyTitle').textContent = title;
+  const heading = get('#storyTitle');
+  const caseName = /^Case 0[123] · (Sable Freight|North Quay|The Orison)$/.exec(title)?.[1];
+  if (caseName) {
+    const name = document.createElement('strong');
+    name.textContent = caseName;
+    heading.replaceChildren(title.slice(0,-caseName.length),name);
+  } else heading.textContent = title;
   get('#openStoryBoard').setAttribute('aria-pressed',Boolean(entry));
   get('#storyBoardNav').hidden = !entry;
   get('#storyCampaignNav').hidden = Boolean(entry) || preview;
@@ -3741,6 +3747,7 @@ let profileCharacter;
 const profileDialog = get('#characterProfile');
 const profileViewport = get('#profileViewport');
 let profileZoom = 100;
+let profileTap, lastProfileTap;
 function setProfileZoom(value) {
   const previousZoom = profileZoom;
   const centerY = (profileViewport.scrollTop + profileViewport.clientHeight/2) / (previousZoom/100);
@@ -3764,6 +3771,7 @@ function showCharacterProfile(key) {
   const characters = profileCharacters();
   if (!characters.includes(key)) return;
   profileCharacter = key;
+  profileTap = lastProfileTap = null;
   get('#profilePrevious').disabled = get('#profileNext').disabled = characters.length < 2;
   const [name,role,portrait,age] = crew[key];
   const art = get('#profileArt');
@@ -3785,6 +3793,31 @@ function cycleCharacterProfile(direction) {
 }
 get('#profilePrevious').addEventListener('click',() => cycleCharacterProfile(-1));
 get('#profileNext').addEventListener('click',() => cycleCharacterProfile(1));
+profileViewport.addEventListener('dblclick',event => {
+  if (event.sourceCapabilities?.firesTouchEvents) return;
+  event.preventDefault();
+  setProfileZoom(200);
+});
+profileViewport.addEventListener('pointerdown',event => {
+  if (event.pointerType !== 'touch' || !event.isPrimary) return;
+  profileTap = {id:event.pointerId,x:event.clientX,y:event.clientY,time:performance.now()};
+});
+profileViewport.addEventListener('pointercancel',() => {profileTap = lastProfileTap = null;});
+profileViewport.addEventListener('pointerup',event => {
+  if (!profileTap || profileTap.id !== event.pointerId) return;
+  const tap = profileTap;
+  profileTap = null;
+  const now = performance.now();
+  if (now-tap.time > 260 || Math.hypot(event.clientX-tap.x,event.clientY-tap.y) > 18) {
+    lastProfileTap = null;
+    return;
+  }
+  if (lastProfileTap && now-lastProfileTap.time < 330 &&
+      Math.hypot(tap.x-lastProfileTap.x,tap.y-lastProfileTap.y) < 32) {
+    lastProfileTap = null;
+    setProfileZoom(200);
+  } else lastProfileTap = {...tap,time:now};
+});
 let profileDrag;
 profileViewport.addEventListener('pointerdown',event => {
   if (profileZoom === 100 || event.pointerType !== 'mouse' || event.button !== 0) return;
@@ -3805,6 +3838,11 @@ profileViewport.addEventListener('lostpointercapture',() => {
 });
 profileDialog.addEventListener('keydown',event => {
   if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === 'Backspace') {
+    event.preventDefault();
+    setProfileZoom(100);
+    return;
+  }
   const step = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
   if (!step) return;
   if (profileZoom > 100 && !event.target.matches('#profilePrevious,#profileNext')) {

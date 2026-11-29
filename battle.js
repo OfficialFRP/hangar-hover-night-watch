@@ -209,7 +209,7 @@ function startBattle() {
   battleBackdrop = undefined;
   const firstStyle = [Math.random()<.5,Math.random()<.5];
   for (const [index,unit] of units.entries()) {
-    unit.spawn = {x:unit.x,y:unit.y,angle:unit.angle,shotWait:unit.shotWait};
+    unit.spawn = {x:unit.x,y:unit.y,angle:unit.angle,shotWait:unit.shotWait,vx:0,vy:0};
     unit.ai = {
       defensive:firstStyle[unit.team] !== Boolean(index%2),turn:Math.random()<.5 ? -1 : 1,
       phase:Math.random()*Math.PI*2,pace:.8+Math.random()*.35,
@@ -334,10 +334,25 @@ function moveBattleUnit(unit,dx,dy,dt) {
   const modeSpeed = battle.mode === 'capture' ? .78 : 1;
   const speed = modeSpeed*(unit.player ? pilotSpeed : 94)*(unit.slowUntil>battle.elapsed ? .54 : 1);
   const [minX,maxX] = unit.defender ? captureCells[unit.team] : [14,946];
-  const x = clamp(unit.x+dx/scale*speed*dt,minX,maxX);
-  const y = clamp(unit.y+dy/scale*speed*dt,14,436);
-  if (!battleWallAt(x,unit.y,11)) unit.x = x;
-  if (!battleWallAt(unit.x,y,11)) unit.y = y;
+  const response = 1-Math.exp(-(dx || dy ? 24 : 11)*dt);
+  unit.vx += (dx/scale*speed-unit.vx)*response;
+  unit.vy += (dy/scale*speed-unit.vy)*response;
+  if (Math.abs(unit.vx)<.5) unit.vx = 0;
+  if (Math.abs(unit.vy)<.5) unit.vy = 0;
+  const nextX = unit.x+unit.vx*dt;
+  const nextY = unit.y+unit.vy*dt;
+  const x = clamp(nextX,minX,maxX);
+  const y = clamp(nextY,14,436);
+  if (battleWallAt(x,unit.y,11)) unit.vx = 0;
+  else {
+    unit.x = x;
+    if (x !== nextX) unit.vx = 0;
+  }
+  if (battleWallAt(unit.x,y,11)) unit.vy = 0;
+  else {
+    unit.y = y;
+    if (y !== nextY) unit.vy = 0;
+  }
   unit.angle = turnNose(unit.angle,dx,dy,dt);
   unit.speed = Math.hypot(unit.x-beforeX,unit.y-beforeY)/dt;
 }
@@ -436,7 +451,7 @@ function captureTarget(unit,enemy) {
 function steerBattleAI(unit,dt) {
   const enemy = nearestBattleEnemy(unit);
   const objective = captureTarget(unit,enemy);
-  if (!enemy && !objective) return;
+  if (!enemy && !objective) return moveBattleUnit(unit,0,0,dt);
   const ai = unit.ai;
   const enemyRange = enemy ? Math.hypot(enemy.x-unit.x,enemy.y-unit.y) : Infinity;
   const threat = incomingBattleShot(unit);
@@ -478,7 +493,7 @@ function steerBattleAI(unit,dt) {
       if (detour) [moveX,moveY] = detour;
     }
     moveBattleUnit(unit,moveX*ai.pace,moveY*ai.pace,dt);
-  }
+  } else moveBattleUnit(unit,0,0,dt);
   if (enemy && enemyRange < 365 && battleLineClear(unit.x,unit.y,enemy.x-unit.x,enemy.y-unit.y)) {
     if ((unit.defender || unit.ctfRole === 'Hunter' || !ai.defensive) && enemyRange < (unit.defender ? 170 : 155) && unit.scatterWait <= 0) fireBattleShot(unit,'scatter');
     if (unit.shotWait <= 0) {

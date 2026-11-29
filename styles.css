@@ -1713,3 +1713,22 @@ button:focus-visible,select:focus-visible,summary:focus-visible{
 @media(orientation:landscape) and (max-height:500px){
   #page-full .mode-cover{max-height:clamp(90px,27dvh,118px)}
 }
+
+#profileViewport{touch-action:manipulation}
+#page-upgrades .upgrade-cover{display:block;aspect-ratio:4/1;height:auto;object-position:center 62%;margin-bottom:6px}
+.case-picker :is(#caseOne,#caseTwo,#caseThree){font-weight:400}
+.case-picker strong,#storyTitle strong{font-weight:750}
+@media(max-width:650px),(pointer:coarse) and (max-height:560px){
+  #page-upgrades .upgrade-cover{max-height:100px}
+}
+@media(max-width:650px),(pointer:coarse) and (max-height:560px){
+  #characterProfile{padding:8px}
+  #characterProfile form{position:sticky;top:0;z-index:1;background:#11192a;margin-bottom:4px}
+  #profileViewport{--profile-height:min(50dvh,390px)}
+  #page-upgrades .upgrade-cover{aspect-ratio:3.8/1;object-position:center 64%}
+  #page-upgrades .upgrade-tools button{min-height:44px;touch-action:manipulation}
+}
+@media(orientation:landscape) and (max-height:500px){
+  #profileViewport{--profile-height:44dvh}
+  #page-upgrades .upgrade-cover{max-height:68px}
+}

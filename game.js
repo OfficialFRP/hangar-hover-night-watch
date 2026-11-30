@@ -28,6 +28,9 @@ const courses = [
   ...orisonMissions
 ];
 
+const galeWarehouseIndex = 7;
+const galeWarehouseBonus = 1000;
+
 const fleet = [
   {name:'Scout S1', color:'#8fffd2', thrust:455, battery:0, brake:9, size:17, exposure:.92, arms:10, rotor:5, windResponse:.92, desc:'Balanced handling'},
   {name:'Swift X2', color:'#ffc27d', thrust:590, battery:-3, brake:9.5, size:15, exposure:1.09, arms:8, rotor:5, windResponse:1.01, desc:'Fastest frame · shorter battery'},
@@ -75,6 +78,7 @@ const upgrades = [
   {name:'Motor tuning', description:'+7% thrust per tier', cost:125, max:5},
   {name:'Stabilizer', description:'Stronger braking and easier landings', cost:100, max:5}
 ];
+const scoutIndex = 0;
 const raceWinCredits = 160;
 const raceFinishCredits = 50;
 const achievements = [
@@ -1435,7 +1439,9 @@ function reset(index, fly = false, chapterFlight = false, run = null, retry = fa
     const warning = (patrols.length || index === -1) ? ' Sentinels chase on radar lock. Break line of sight or use Jam.' : '';
     const recharge = rechargePack ? ' Fly through the battery pack for a top-up.' : '';
     const pilot = flightLoadout?.pilot ? crew[flightLoadout.pilot][0]+' · '+airframe.name+'. ' : '';
-    menu(course.name,pilot+course.intro+warning+recharge,'Launch drone',() => reset(index,true,storyFlight,run));
+    const challenge = index === galeWarehouseIndex && !run ?
+      ' +1,000 CR bonus: Scout S1, all upgrades at 0, no crashes.' : '';
+    menu(course.name,pilot+course.intro+warning+recharge+challenge,'Launch drone',() => reset(index,true,storyFlight,run));
   }
 }
 function finish(won, message, collision = false) {
@@ -1508,8 +1514,10 @@ function finish(won, message, collision = false) {
   if (won) {
     const firstClear = !progress.cleared.includes(courseIndex);
     const payout = firstClear ? 150 : 50;
+    const earnedGaleBonus = courseIndex === galeWarehouseIndex && storyLives === 3 &&
+      airframe === fleet[scoutIndex] && progress.activeLevels[scoutIndex].every(tier => tier === 0);
     if (firstClear) progress.cleared.push(courseIndex);
-    progress.credits += payout;
+    progress.credits += payout + (earnedGaleBonus ? galeWarehouseBonus : 0);
     if (storyFlight) {
       progress.campaignCursor = courseIndex+1;
       progress.campaignNext = Math.max(progress.campaignNext || 0,courseIndex+1);
@@ -1519,7 +1527,9 @@ function finish(won, message, collision = false) {
     if (noJams && !progress.noJamClears.includes(courseIndex)) progress.noJamClears.push(courseIndex);
     const bonus = awardAchievements({noJams,battery:remainingBattery(),clean:!tookSignalDamage,pack:packCollected || cellCollected,wind:Boolean(course.wind),sentinels:patrols.length>0});
     saveProgress();
-    message += ' +' + payout + ' credits.' + achievementMessage(bonus);
+    message += ' +' + payout + ' credits.';
+    if (earnedGaleBonus) message += ' +1,000 CR for a crash-free Gale Warehouse clear with stock Scout S1.';
+    message += achievementMessage(bonus);
   }
   renderHangar();
   const hasNext = won && courseIndex < courses.length - 1;
@@ -3173,7 +3183,7 @@ function hud() {
   get('#alert').classList.toggle('danger',radarLocked || cameraSignal === 'red');
   power.classList.toggle('hostile',hostile);
   updateHudText('#jamStatus',jam > 0 ? 'Jam ' + jam.toFixed(1) + 's' : courseIndex === freeFlightIndex ? 'Jams ∞' : 'Jams ' + jamsLeft + '/' + maxJams);
-  updateFlightButton('#retryFlight','hidden',state !== 'paused');
+  updateFlightButton('#retryFlight','hidden',!canRetryFlight());
   updateFlightButton('#endFlight','hidden',state !== 'paused');
   updateFlightButton('#returnTitle','hidden',state !== 'lost');
   updateFlightButton('#flightHangar','hidden',state !== 'lost' && state !== 'won');
@@ -3585,8 +3595,11 @@ function changeAudio(enabled) {
 get('#audio').addEventListener('click',() => changeAudio(!options.sound));
 get('#soundSetting').addEventListener('change',event => changeAudio(event.target.checked));
 get('#pause').addEventListener('click',togglePause);
+function canRetryFlight() {
+  return state === 'paused' || (state === 'won' && courseIndex === galeWarehouseIndex && !fullRun);
+}
 get('#retryFlight').addEventListener('click',() => {
-  if (state !== 'paused') return;
+  if (!canRetryFlight()) return;
   if (fullRun) startFullFlight(true);
   else reset(storyFlight ? storyMission : courseIndex,true,storyFlight);
 });

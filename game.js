@@ -373,7 +373,7 @@ const savedOptions = readData(optionsKey);
 const options = {
   difficulty:savedOptions?.difficulty === 'easy' ? 'easy' : 'normal',
   sensitivity:Number.isFinite(savedOptions?.sensitivity) ? Math.max(50,Math.min(150,savedOptions.sensitivity)) : 100,
-  sound:savedOptions?.sound === true
+  sound:true
 };
 // Each mission can place one optional battery cell at [x, y].
 const chargeCells = [null,[467,252],[454,270],[451,241],[707,293],[447,277],[730,283],[562,391],[440,238],[586,365],[587,346],[575,342]];
@@ -3752,7 +3752,7 @@ get('#touchStart').addEventListener('click',() => {
   get('#skipCredits').focus();
   openingTimeout = setTimeout(holdTitle,15000);
   openingVideo.currentTime = 0;
-  openingVideo.muted = readData(optionsKey)?.sound === false;
+  openingVideo.muted = !options.sound;
   openingVideo.play().catch(() => {
     if (openingCredits.hidden || openingCredits.classList.contains('holding')) return;
     openingVideo.muted = true;

@@ -3726,18 +3726,6 @@ const openingCredits = get('#openingCredits');
 const openingVideo = get('#openingVideo');
 
 let openingTimeout;
-function holdTitle() {
-  if (openingCredits.hidden) return;
-  clearTimeout(openingTimeout);
-  openingCredits.classList.add('holding');
-  openingVideo.pause();
-  get('#openingInspire').hidden = true;
-  get('#skipCredits').textContent = 'Tap anywhere to continue';
-}
-function advanceOpening() {
-  if (openingCredits.classList.contains('holding')) finishOpeningCredits();
-  else holdTitle();
-}
 function finishOpeningCredits() {
   if (openingCredits.hidden) return;
   clearTimeout(openingTimeout);
@@ -3750,22 +3738,21 @@ get('#touchStart').addEventListener('click',() => {
   applyAudio(false);
   openingCredits.hidden = false;
   get('#skipCredits').focus();
-  openingTimeout = setTimeout(holdTitle,15000);
+  openingTimeout = setTimeout(finishOpeningCredits,15000);
   openingVideo.currentTime = 0;
   openingVideo.muted = !options.sound;
   openingVideo.play().catch(() => {
-    if (openingCredits.hidden || openingCredits.classList.contains('holding')) return;
+    if (openingCredits.hidden) return;
     openingVideo.muted = true;
-    openingVideo.play().catch(holdTitle);
+    openingVideo.play().catch(finishOpeningCredits);
   });
 });
-openingCredits.addEventListener('click',advanceOpening);
+openingCredits.addEventListener('click',finishOpeningCredits);
 openingVideo.addEventListener('timeupdate',() => {
-  if (openingCredits.classList.contains('holding')) return;
   get('#openingInspire').hidden = openingVideo.currentTime < 2.5 || openingVideo.currentTime >= 6;
 });
-openingVideo.addEventListener('ended',holdTitle);
-openingVideo.addEventListener('error',holdTitle);
+openingVideo.addEventListener('ended',finishOpeningCredits);
+openingVideo.addEventListener('error',finishOpeningCredits);
 get('#openMenu').addEventListener('click',openMenu);
 get('#backToGame').addEventListener('click',() => enterGame(gamePage));
 get('#loadGame').addEventListener('click',() => chooseSave(false));

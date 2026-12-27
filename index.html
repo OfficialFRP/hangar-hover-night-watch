@@ -17,10 +17,6 @@
 <link rel="stylesheet" href="styles.css?v=64">
 <style>
 #openingCredits{touch-action:manipulation;cursor:pointer}
-#heldTitle,.holding #openingVideo{display:none}
-.holding #heldTitle{display:block;width:100%;max-height:calc(100dvh - 88px);object-fit:contain}
-#openingCredits.holding .opening-controls{position:static;margin:6px auto 0;justify-content:center}
-#openingCredits.holding #skipCredits{font-size:16px;background:#102334;color:white}
 </style>
 
 <section id="startScreen" class="launch-screen" aria-labelledby="startTitle">
@@ -35,7 +31,6 @@
 </section>
 <section id="openingCredits" class="launch-screen" aria-label="Opening credits" hidden>
   <div class="opening-frame">
-    <img id="heldTitle" src="assets/night-title.webp" alt="Hangar Hover: Night Watch">
     <video id="openingVideo" src="assets/opening-credits.mp4?v=3" preload="none" muted playsinline
       aria-label="Feather Rock Productions Presents. In Association With Team INSPIRE, www.inspireclothing.art. Hangar Hover: Night Watch."></video>
     <a id="openingInspire" href="https://www.inspireclothing.art/" target="_blank" rel="noopener"
@@ -371,7 +366,7 @@
 <script src="race.js?v=6"></script>
 <script src="audio.js?v=12"></script>
 <script src="battle.js?v=32"></script>
-<script src="game.js?v=sound-on"></script>
+<script src="game.js?v=auto-credits"></script>
 <!-- Embedded display font: DejaVu Sans Mono Bold (subset)
 Copyright: Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved.
  Bitstream Vera is a trademark of Bitstream, Inc.
